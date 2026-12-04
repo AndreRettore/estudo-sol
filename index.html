@@ -4,6 +4,20 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Estudo Solar 3D — Edifício Moisés Garcia (Serra, BH)</title>
+  <meta name="description" content="Simulador interativo de estudo solar em 3D com trajetória real do sol (NOAA), sombras em tempo real, diagnóstico por fachada e visualização interna em lente 0,5×." />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="pt_BR" />
+  <meta property="og:title" content="Estudo Solar 3D — Rua Maripá &amp; Rua Bellevue" />
+  <meta property="og:description" content="Simulador interativo de incidência solar em 3D com trajetória real do sol, sombras do entorno, diagnóstico por fachada e passeio interno em lente 0,5×." />
+  <meta property="og:url" content="https://andrerettore.github.io/estudo-sol/" />
+  <meta property="og:image" content="https://andrerettore.github.io/estudo-sol/preview.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1024" />
+  <meta property="og:image:height" content="538" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Estudo Solar 3D — Rua Maripá &amp; Rua Bellevue" />
+  <meta name="twitter:description" content="Simulador interativo de incidência solar em 3D com trajetória real do sol, sombras do entorno e visualização interna em lente 0,5×." />
+  <meta name="twitter:image" content="https://andrerettore.github.io/estudo-sol/preview.png" />
   <style>
     :root {
       --bg-glass: rgba(14, 18, 28, 0.78);
@@ -133,6 +147,56 @@
       font-size: 11px;
       color: var(--text-muted);
       margin-top: 3px;
+    }
+    .loc-select {
+      width: 100%;
+      margin-top: 9px;
+      padding: 6px 28px 6px 10px;
+      border-radius: 9px;
+      background-color: rgba(255, 255, 255, 0.07);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23fde68a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 9px center;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      outline: none;
+      transition: background-color 0.15s, border-color 0.15s;
+    }
+    .loc-select:hover, .loc-select:focus {
+      background-color: var(--accent-soft);
+      border-color: var(--accent);
+    }
+    .loc-select option {
+      background: #0f172a;
+      color: #f8fafc;
+    }
+    .m-loc-select {
+      padding: 4px 22px 4px 8px;
+      border-radius: 8px;
+      background-color: var(--accent-soft);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23fde68a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 6px center;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      outline: none;
+      flex-shrink: 0;
+    }
+    .m-loc-select option {
+      background: #0f172a;
+      color: #f8fafc;
     }
 
     .icon-btn {
@@ -714,26 +778,73 @@
       #compass-dial { width: 50px; height: 50px; }
       #compass-heading-badge { display: none; }
 
-      /* Interior Bar above mobile dock */
+      /* Interior Bar above mobile dock — ultra-compact 2-row horizontal swipeable strip */
       #interior-bar {
-        bottom: calc(118px + env(safe-area-inset-bottom));
-        max-width: calc(100vw - 20px);
-        padding: 8px 10px;
+        left: 10px;
+        right: 10px;
+        transform: none;
+        width: auto;
+        max-width: none;
+        bottom: calc(104px + env(safe-area-inset-bottom));
+        padding: 6px 8px;
+        gap: 6px;
+        border-radius: 13px;
+        align-items: stretch;
       }
+      #interior-bar .interior-top {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 5px;
+      }
+      #interior-bar .interior-top::-webkit-scrollbar,
+      #interior-bar .room-pills::-webkit-scrollbar { display: none; }
+      #interior-bar .interior-badge {
+        font-size: 11px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
+        flex: 1 1 auto;
+      }
+      #interior-bar .m-hide { display: none; }
+      #interior-bar .room-pills {
+        flex-wrap: nowrap !important;
+        justify-content: flex-start !important;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 5px;
+      }
+      #interior-bar .room-pill {
+        white-space: nowrap;
+        flex-shrink: 0;
+        padding: 4px 7px;
+        font-size: 10.5px;
+      }
+      #interior-bar .floor-step-btn {
+        width: 24px;
+        height: 24px;
+        flex-shrink: 0;
+        font-size: 12px;
+      }
+      #interior-bar.minimized .room-pills { display: none; }
       .interior-hint { display: none; }
 
       /* Mobile Bottom Dock (always accessible quick time & drawer triggers) */
       #mobile-bottom-dock {
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 6px;
         position: fixed;
         left: 10px;
         right: 10px;
-        bottom: max(10px, env(safe-area-inset-bottom));
+        bottom: max(8px, env(safe-area-inset-bottom));
         z-index: 23;
-        border-radius: 16px;
-        padding: 10px 12px;
+        border-radius: 14px;
+        padding: 8px 10px;
       }
       .m-time-row {
         display: flex;
@@ -849,9 +960,13 @@
   <!-- Desktop Left Sidebar -->
   <aside id="sidebar" class="glass">
     <div class="sidebar-header">
-      <div>
+      <div style="flex:1;min-width:0;">
         <div class="brand-title"><span class="brand-dot"></span>Edifício Moisés Garcia</div>
         <div class="brand-sub">Rua Maripá, 50 • Serra, Belo Horizonte - MG</div>
+        <select class="loc-select" aria-label="Selecionar local" onchange="if (this.value) window.location.href = this.value;">
+          <option value="index.html" selected>Rua Maripá</option>
+          <option value="novo-local.html">Rua Bellevue</option>
+        </select>
       </div>
       <button id="btn-close-sidebar" class="icon-btn" title="Recolher painel">✕</button>
     </div>
@@ -1009,11 +1124,13 @@
   <!-- Interior Mode Floating Controls -->
   <div id="interior-bar" class="glass">
     <div class="interior-top">
-      <span class="interior-badge">🏠 Interior — <span id="int-floor-title">6º Andar</span></span>
+      <span class="interior-badge">🏠 <span class="m-hide">Interior — </span><span id="int-floor-title">6º Andar</span></span>
       <button class="floor-step-btn" id="int-floor-down" title="Andar abaixo">−</button>
       <button class="floor-step-btn" id="int-floor-up" title="Andar acima">+</button>
-      <button class="room-pill" id="int-lamps-toggle" title="Alternar luzes artificiais internas">💡 Luzes: Auto</button>
-      <button class="room-pill" id="int-exit-btn" style="border-color:rgba(251,113,133,0.6);color:#fecdd3;">✕ Sair</button>
+      <button class="room-pill active" id="int-fov-toggle" title="Alternar lente grande-angular 0,5× (estilo iPhone) ou 1×">0,5×</button>
+      <button class="room-pill" id="int-lamps-toggle" title="Alternar luzes artificiais internas">💡 Auto</button>
+      <button class="room-pill" id="int-collapse-btn" title="Recolher/expandir cômodos">▾</button>
+      <button class="room-pill" id="int-exit-btn" style="border-color:rgba(251,113,133,0.6);color:#fecdd3;">✕</button>
     </div>
     <div class="room-pills" id="room-pills">
       <button class="room-pill active" data-room="sala">Sala</button>
@@ -1055,6 +1172,10 @@
         <span id="m-az-el">Az --° El --°</span>
       </div>
     </div>
+    <select class="m-loc-select" aria-label="Selecionar local" onchange="if (this.value) window.location.href = this.value;">
+      <option value="index.html" selected>Rua Maripá</option>
+      <option value="novo-local.html">Rua Bellevue</option>
+    </select>
     <div class="m-sun-pill" id="m-time-pill">09:30</div>
   </header>
 
@@ -1126,6 +1247,7 @@
       lastActiveFloor: 6,
       interiorMode: false,
       interiorRoom: 'sala',
+      interiorFov: 82, // iPhone 0.5x ultra-wide (~13mm equiv)
       interiorLampsMode: 'auto', // 'auto' | 'on' | 'off'
       showSolarPath: true,
       showNeighbors: true,
@@ -2797,7 +2919,7 @@
       controls.maxPolarAngle = Math.PI * 0.88;
       controls.minPolarAngle = Math.PI * 0.12;
       controls.enablePan = false;
-      camera.fov = 62;
+      camera.fov = state.interiorFov; // 82° = iPhone 0.5x ultra-wide
       camera.updateProjectionMatrix();
 
       updateFloorVisibilityAndHighlight();
@@ -3138,6 +3260,11 @@
     document.getElementById('toggle-highlight').addEventListener('change', e => setLayer('showHighlight', e.target.checked));
 
     // Interior Bar Listeners
+    document.getElementById('int-collapse-btn').addEventListener('click', (e) => {
+      const bar = document.getElementById('interior-bar');
+      const min = bar.classList.toggle('minimized');
+      e.target.textContent = min ? '▴' : '▾';
+    });
     document.getElementById('int-exit-btn').addEventListener('click', () => exitInteriorMode());
     document.getElementById('int-floor-down').addEventListener('click', () => {
       if (state.selectedFloor > 1) selectFloor(state.selectedFloor - 1);
@@ -3148,9 +3275,18 @@
     document.querySelectorAll('#room-pills .room-pill[data-room]').forEach(btn => {
       btn.addEventListener('click', () => moveInteriorToRoom(btn.dataset.room));
     });
+    document.getElementById('int-fov-toggle').addEventListener('click', (e) => {
+      state.interiorFov = state.interiorFov === 82 ? 50 : 82;
+      e.target.textContent = state.interiorFov === 82 ? '0,5×' : '1×';
+      e.target.classList.toggle('active', state.interiorFov === 82);
+      if (state.interiorMode) {
+        camera.fov = state.interiorFov;
+        camera.updateProjectionMatrix();
+      }
+    });
     document.getElementById('int-lamps-toggle').addEventListener('click', (e) => {
       const order = ['auto', 'on', 'off'];
-      const labels = { auto: '💡 Luzes: Auto', on: '💡 Luzes: Ligadas', off: '💡 Luzes: Só Sol' };
+      const labels = { auto: '💡 Auto', on: '💡 On', off: '💡 Off' };
       state.interiorLampsMode = order[(order.indexOf(state.interiorLampsMode) + 1) % 3];
       e.target.textContent = labels[state.interiorLampsMode];
       updateAtmosphereAndSun(false);
