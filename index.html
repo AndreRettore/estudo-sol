@@ -1,0 +1,1887 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Estudo Solar 3D — Edifício Moisés Garcia | Rua Maripá, 50 - BH</title>
+  <style>
+    :root {
+      --bg-panel: rgba(15, 20, 30, 0.82);
+      --bg-card: rgba(25, 33, 48, 0.72);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #eef2f7;
+      --muted: #9aa7bd;
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.18);
+      --sun: #fbbf24;
+      --shade: #64748b;
+      --partial: #38bdf8;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: #0b101b;
+      color: var(--text);
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Floating Glass Panels */
+    .panel {
+      position: fixed;
+      background: var(--bg-panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42);
+      z-index: 10;
+    }
+
+    /* Header / Telemetry Top-Left */
+    #panel-header {
+      top: 14px;
+      left: 14px;
+      width: 330px;
+      padding: 14px 16px;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+    }
+
+    .subtitle {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .badge-coords {
+      font-size: 10px;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .metric {
+      background: var(--bg-card);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 8px;
+      padding: 7px 9px;
+    }
+
+    .metric-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .metric-value {
+      font-size: 14px;
+      font-weight: 700;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .facades-section {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .section-title {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 7px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .facade-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .facade-chip {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 11px;
+    }
+
+    .facade-chip-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+    }
+
+    .facade-street {
+      font-size: 9.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .facade-status {
+      font-size: 10px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .status-sun { color: var(--sun); }
+    .status-sun .dot { background: var(--sun); box-shadow: 0 0 6px var(--sun); }
+    .status-partial { color: var(--partial); }
+    .status-partial .dot { background: var(--partial); box-shadow: 0 0 6px var(--partial); }
+    .status-shade { color: var(--muted); }
+    .status-shade .dot { background: var(--shade); }
+
+    /* Right Controls Panel */
+    #panel-controls {
+      top: 14px;
+      right: 14px;
+      width: 300px;
+      max-height: calc(100vh - 110px);
+      overflow-y: auto;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    #panel-controls::-webkit-scrollbar {
+      width: 5px;
+    }
+    #panel-controls::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.2);
+      border-radius: 4px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .control-group:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .btn-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+    }
+
+    button, select {
+      font-family: inherit;
+      font-size: 11.5px;
+      color: var(--text);
+      background: var(--bg-card);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 7px;
+      padding: 6px 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover, select:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    button.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #fde68a;
+      font-weight: 600;
+    }
+
+    select {
+      width: 100%;
+      outline: none;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      cursor: pointer;
+      padding: 2px 0;
+    }
+
+    .toggle-row input {
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    /* Bottom Time & Date Bar */
+    #panel-time {
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(760px, calc(100vw - 28px));
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .time-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .play-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-width: 82px;
+      font-weight: 600;
+      background: var(--accent);
+      color: #111827;
+      border-color: var(--accent);
+    }
+    .play-btn:hover {
+      background: #fbbf24;
+      color: #111827;
+    }
+
+    .slider-wrap {
+      flex: 1;
+      min-width: 180px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .slider-header strong {
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+      height: 5px;
+    }
+
+    .preset-dates {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .preset-dates button {
+      font-size: 11px;
+      padding: 4px 8px;
+    }
+
+    .speed-select {
+      width: auto;
+      padding: 5px 7px;
+      font-size: 11px;
+    }
+
+    /* Street / Compass Overlay Labels */
+    #labels-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 5;
+    }
+
+    .street-label {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: rgba(10, 15, 25, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #f8fafc;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    .building-tag {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      background: rgba(245, 158, 11, 0.92);
+      color: #111827;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 6px;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+
+    .poi-tag {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: rgba(124, 58, 237, 0.88);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* Legend for Solar Arcs */
+    .arc-legend {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+    .arc-legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .line-swatch {
+      width: 12px;
+      height: 2.5px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    /* Mobile-only UI helpers (hidden on desktop) */
+    .mobile-only {
+      display: none !important;
+    }
+
+    .mobile-quick-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 8px;
+      font-size: 11px;
+    }
+
+    .mobile-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mobile-dot-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: var(--bg-card);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 10px;
+    }
+
+    #mobile-nav {
+      display: none;
+      position: fixed;
+      bottom: calc(10px + env(safe-area-inset-bottom));
+      left: 10px;
+      right: 10px;
+      z-index: 15;
+      gap: 6px;
+      justify-content: center;
+    }
+
+    .mobile-nav-btn {
+      flex: 1;
+      padding: 9px 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border-radius: 10px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .mobile-nav-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #fde68a;
+    }
+
+    @media (max-width: 900px) {
+      #panel-header { width: 260px; padding: 10px 12px; }
+      #panel-controls { width: 240px; padding: 10px 12px; }
+    }
+
+    @media (max-width: 768px) {
+      .mobile-only {
+        display: inline-flex !important;
+      }
+
+      /* Top compact header */
+      #panel-header {
+        top: max(10px, env(safe-area-inset-top));
+        left: 10px;
+        right: 10px;
+        width: auto;
+        padding: 10px 12px;
+      }
+      #panel-header h1 { font-size: 14px; }
+      #panel-header .subtitle { font-size: 10.5px; }
+      #panel-header .badge-coords { display: none; }
+
+      .mobile-quick-bar {
+        display: flex;
+      }
+
+      /* Hide detailed telemetry & facades unless expanded on mobile */
+      #panel-header:not(.mobile-expanded) .telemetry-grid,
+      #panel-header:not(.mobile-expanded) .facades-section {
+        display: none;
+      }
+      #panel-header.mobile-expanded {
+        max-height: 62vh;
+        overflow-y: auto;
+      }
+
+      /* Bottom-sheet Controls Drawer on mobile */
+      #panel-controls {
+        display: none;
+        top: auto;
+        bottom: calc(132px + env(safe-area-inset-bottom));
+        left: 10px;
+        right: 10px;
+        width: auto;
+        max-height: 48vh;
+        padding: 12px 14px;
+        z-index: 16;
+      }
+      #panel-controls.mobile-open {
+        display: flex;
+      }
+
+      /* Compact Bottom Time Bar */
+      #panel-time {
+        bottom: calc(56px + env(safe-area-inset-bottom));
+        left: 10px;
+        right: 10px;
+        transform: none;
+        width: auto;
+        padding: 9px 12px;
+        gap: 7px;
+      }
+      #panel-time .time-row {
+        gap: 7px;
+      }
+      #panel-time .play-btn {
+        min-width: 72px;
+        padding: 7px 8px;
+        font-size: 11px;
+      }
+      #panel-time .slider-wrap {
+        min-width: 120px;
+      }
+      /* Hide date slider & presets unless expanded */
+      #panel-time:not(.mobile-date-open) .date-slider-wrap,
+      #panel-time:not(.mobile-date-open) .preset-dates-row {
+        display: none;
+      }
+
+      .preset-dates button {
+        font-size: 10.5px;
+        padding: 5px 7px;
+      }
+
+      #mobile-nav {
+        display: flex;
+      }
+
+      .street-label { font-size: 9px; padding: 2px 5px; }
+      .building-tag { font-size: 10px; padding: 2px 6px; }
+      .poi-tag { font-size: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div id="labels-layer"></div>
+
+  <!-- Top-Left: Telemetry & Facade Diagnostic -->
+  <div id="panel-header" class="panel">
+    <div class="title-row">
+      <div>
+        <h1>Edifício Moisés Garcia</h1>
+        <div class="subtitle">Rua Maripá, 50 — Serra, Belo Horizonte/MG</div>
+      </div>
+      <span class="badge-coords">-19.94° / -43.92°</span>
+    </div>
+
+    <div class="mobile-quick-bar">
+      <div id="mobile-az-el" style="color: var(--muted); font-variant-numeric: tabular-nums;">Az --° · El --°</div>
+      <div class="mobile-dots">
+        <span class="mobile-dot-pill status-shade" id="mdot-SE"><span class="dot"></span>SE</span>
+        <span class="mobile-dot-pill status-shade" id="mdot-SW"><span class="dot"></span>SW</span>
+        <span class="mobile-dot-pill status-shade" id="mdot-NW"><span class="dot"></span>NW</span>
+        <span class="mobile-dot-pill status-shade" id="mdot-NE"><span class="dot"></span>NE</span>
+      </div>
+    </div>
+
+    <div class="telemetry-grid">
+      <div class="metric">
+        <div class="metric-label">Azimute Solar</div>
+        <div class="metric-value" id="val-azimuth">--°</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Elevação Solar</div>
+        <div class="metric-value" id="val-elevation">--°</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Nascer do Sol</div>
+        <div class="metric-value" id="val-sunrise">--:--</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Pôr do Sol</div>
+        <div class="metric-value" id="val-sunset">--:--</div>
+      </div>
+    </div>
+
+    <div class="facades-section">
+      <div class="section-title">
+        <span>Insolação nas Fachadas</span>
+        <span id="diag-scope" style="color: var(--accent);">Prédio Inteiro</span>
+      </div>
+      <div class="facade-list">
+        <div class="facade-chip" id="diag-SE">
+          <div class="facade-chip-top"><span>SE (Frente)</span></div>
+          <div class="facade-street">Rua Maripá</div>
+          <div class="facade-status"><span class="dot"></span><span class="status-text">--</span></div>
+        </div>
+        <div class="facade-chip" id="diag-SW">
+          <div class="facade-chip-top"><span>SW (Esq.)</span></div>
+          <div class="facade-street">R. Prof. Estêvão Pinto</div>
+          <div class="facade-status"><span class="dot"></span><span class="status-text">--</span></div>
+        </div>
+        <div class="facade-chip" id="diag-NW">
+          <div class="facade-chip-top"><span>NW (Fundos)</span></div>
+          <div class="facade-street">Rua do Chumbo</div>
+          <div class="facade-status"><span class="dot"></span><span class="status-text">--</span></div>
+        </div>
+        <div class="facade-chip" id="diag-NE">
+          <div class="facade-chip-top"><span>NE (Dir.)</span></div>
+          <div class="facade-street">Rua Irapetinga</div>
+          <div class="facade-status"><span class="dot"></span><span class="status-text">--</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top-Right: Floor, Camera & Layers -->
+  <div id="panel-controls" class="panel">
+    <div class="section-title mobile-only" style="margin-bottom: 0; justify-content: space-between; align-items: center;">
+      <span>Controles da Cena</span>
+      <button id="btn-close-controls" style="padding: 3px 9px; font-size: 11px;">✕ Fechar</button>
+    </div>
+    <div class="control-group">
+      <div class="section-title">Análise por Pavimento</div>
+      <select id="floor-select">
+        <option value="all">Prédio Inteiro (1º ao 12º andar)</option>
+        <option value="12">12º Andar (Cobertura Tipo)</option>
+        <option value="11">11º Andar</option>
+        <option value="10">10º Andar</option>
+        <option value="9">9º Andar</option>
+        <option value="8">8º Andar</option>
+        <option value="7">7º Andar</option>
+        <option value="6">6º Andar</option>
+        <option value="5">5º Andar</option>
+        <option value="4">4º Andar</option>
+        <option value="3">3º Andar</option>
+        <option value="2">2º Andar</option>
+        <option value="1">1º Andar</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <div class="section-title">Câmeras Rápidas</div>
+      <div class="btn-grid-2">
+        <button class="cam-btn active" data-cam="aerial">Vista Aérea</button>
+        <button class="cam-btn" data-cam="top">Vista Superior</button>
+      </div>
+      <div class="btn-grid">
+        <button class="cam-btn" data-cam="SE">Fachada SE</button>
+        <button class="cam-btn" data-cam="SW">Fachada SW</button>
+        <button class="cam-btn" data-cam="NW">Fachada NW</button>
+        <button class="cam-btn" data-cam="NE">Fachada NE</button>
+        <button class="cam-btn" data-cam="street">Nível Rua</button>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <div class="section-title">Camadas Visuais</div>
+      <label class="toggle-row">
+        <span>Trajetória Solar 3D</span>
+        <input type="checkbox" id="toggle-solar-arcs" checked />
+      </label>
+      <label class="toggle-row">
+        <span>Prédios Vizinhos</span>
+        <input type="checkbox" id="toggle-neighbors" checked />
+      </label>
+      <label class="toggle-row">
+        <span>Nomes das Ruas e Tags</span>
+        <input type="checkbox" id="toggle-labels" checked />
+      </label>
+      <label class="toggle-row">
+        <span>Destaque do Edifício/Andar</span>
+        <input type="checkbox" id="toggle-highlight" checked />
+      </label>
+
+      <div class="arc-legend" style="margin-top: 4px;">
+        <span><i class="line-swatch" style="background:#fbbf24;"></i>Dia atual</span>
+        <span><i class="line-swatch" style="background:#f97316;"></i>Solst. Verão (21/12)</span>
+        <span><i class="line-swatch" style="background:#38bdf8;"></i>Equinócio</span>
+        <span><i class="line-swatch" style="background:#a855f7;"></i>Solst. Inverno (21/06)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom: Date & Time Controls -->
+  <div id="panel-time" class="panel">
+    <div class="time-row">
+      <button id="btn-play" class="play-btn">▶ Animar</button>
+      <select id="speed-select" class="speed-select" title="Velocidade da animação">
+        <option value="0.5">0.5x</option>
+        <option value="1" selected>1x</option>
+        <option value="2">2x</option>
+        <option value="4">4x</option>
+      </select>
+
+      <div class="slider-wrap">
+        <div class="slider-header">
+          <span>Horário Local (UTC-3)</span>
+          <strong id="label-time">09:30</strong>
+        </div>
+        <input type="range" id="slider-time" min="0" max="1435" step="5" value="570" />
+      </div>
+
+      <div class="slider-wrap date-slider-wrap">
+        <div class="slider-header">
+          <span>Data do Ano</span>
+          <strong id="label-date">04 Dez</strong>
+        </div>
+        <input type="range" id="slider-day" min="1" max="365" step="1" value="338" />
+      </div>
+    </div>
+
+    <div class="time-row preset-dates-row" style="justify-content: space-between;">
+      <div class="preset-dates">
+        <button class="date-preset" data-day="355">Solstício Verão (21/Dez)</button>
+        <button class="date-preset" data-day="79">Equinócio Outono (20/Mar)</button>
+        <button class="date-preset" data-day="172">Solstício Inverno (21/Jun)</button>
+        <button class="date-preset" data-day="265">Equinócio Primavera (22/Set)</button>
+        <button class="date-preset" data-day="today">Hoje</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <div id="mobile-nav">
+    <button class="mobile-nav-btn" id="mnav-solar">☀️ Solar</button>
+    <button class="mobile-nav-btn" id="mnav-controls">🎛️ Andar & Câmera</button>
+    <button class="mobile-nav-btn" id="mnav-date">📅 Data (<span id="mnav-date-txt">04 Dez</span>)</button>
+  </div>
+
+  <!-- Three.js & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    (() => {
+      // =========================================================================
+      // 1. GEOGRAPHIC & ASTRONOMICAL CONSTANTS (Belo Horizonte, MG)
+      // =========================================================================
+      const LAT_DEG = -19.9415;
+      const LON_DEG = -43.9235;
+      const TIMEZONE = -3;
+      const DEG2RAD = Math.PI / 180;
+      const RAD2DEG = 180 / Math.PI;
+      const LAT_RAD = LAT_DEG * DEG2RAD;
+
+      // True North points to upper-left (~340° screen azimuth, i.e. 20° CCW from -Z)
+      const NORTH_SCREEN_ANGLE = -20 * DEG2RAD;
+      const VEC_NORTH = new THREE.Vector3(Math.sin(NORTH_SCREEN_ANGLE), 0, -Math.cos(NORTH_SCREEN_ANGLE)).normalize();
+      const VEC_EAST  = new THREE.Vector3(Math.cos(NORTH_SCREEN_ANGLE), 0,  Math.sin(NORTH_SCREEN_ANGLE)).normalize();
+      const VEC_UP    = new THREE.Vector3(0, 1, 0);
+
+      // Cardinal direction helper from azimuth (0=N, 90=E, 180=S, 270=W) & elevation
+      function solarToWorldDir(azDeg, elDeg) {
+        const az = azDeg * DEG2RAD;
+        const el = elDeg * DEG2RAD;
+        const cosEl = Math.cos(el);
+        const east  = cosEl * Math.sin(az);
+        const north = cosEl * Math.cos(az);
+        const up    = Math.sin(el);
+        return new THREE.Vector3()
+          .addScaledVector(VEC_EAST, east)
+          .addScaledVector(VEC_NORTH, north)
+          .addScaledVector(VEC_UP, up)
+          .normalize();
+      }
+
+      // Facade world normals (based on True North)
+      const FACADE_NORMALS = {
+        SE: solarToWorldDir(135, 0),
+        SW: solarToWorldDir(225, 0),
+        NW: solarToWorldDir(315, 0),
+        NE: solarToWorldDir(45, 0),
+      };
+
+      // NOAA Solar Position Algorithm
+      function computeSolarPosition(dayOfYear, minutesOfDay) {
+        const hours = minutesOfDay / 60;
+        const gamma = (2 * Math.PI / 365) * (dayOfYear - 1 + (hours - 12) / 24);
+
+        const eot = 229.18 * (
+          0.000075 +
+          0.001868 * Math.cos(gamma) -
+          0.032077 * Math.sin(gamma) -
+          0.014615 * Math.cos(2 * gamma) -
+          0.040849 * Math.sin(2 * gamma)
+        );
+
+        const decl =
+          0.006918 -
+          0.399912 * Math.cos(gamma) +
+          0.070257 * Math.sin(gamma) -
+          0.006758 * Math.cos(2 * gamma) +
+          0.000907 * Math.sin(2 * gamma) -
+          0.002697 * Math.cos(3 * gamma) +
+          0.001480 * Math.sin(3 * gamma);
+
+        const timeOffset = eot + 4 * LON_DEG - 60 * TIMEZONE;
+        const tst = minutesOfDay + timeOffset;
+        const haDeg = tst / 4 - 180;
+        const ha = haDeg * DEG2RAD;
+
+        const east  = -Math.cos(decl) * Math.sin(ha);
+        const north = Math.cos(LAT_RAD) * Math.sin(decl) - Math.sin(LAT_RAD) * Math.cos(decl) * Math.cos(ha);
+        const up    = Math.sin(LAT_RAD) * Math.sin(decl) + Math.cos(LAT_RAD) * Math.cos(decl) * Math.cos(ha);
+
+        const elevation = Math.asin(Math.max(-1, Math.min(1, up))) * RAD2DEG;
+        let azimuth = Math.atan2(east, north) * RAD2DEG;
+        if (azimuth < 0) azimuth += 360;
+
+        // Sunrise & Sunset for this day
+        const cosHa0 = (Math.cos(90.833 * DEG2RAD) - Math.sin(LAT_RAD) * Math.sin(decl)) / (Math.cos(LAT_RAD) * Math.cos(decl));
+        const ha0Deg = Math.acos(Math.max(-1, Math.min(1, cosHa0))) * RAD2DEG;
+        const sunriseMin = 720 - 4 * ha0Deg - timeOffset;
+        const sunsetMin  = 720 + 4 * ha0Deg - timeOffset;
+
+        return { azimuth, elevation, sunriseMin, sunsetMin };
+      }
+
+      function formatMinutes(min) {
+        const wrapped = ((Math.round(min) % 1440) + 1440) % 1440;
+        const h = Math.floor(wrapped / 60);
+        const m = wrapped % 60;
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      }
+
+      function dayOfYearToString(doy) {
+        const d = new Date(2026, 0, doy);
+        const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+        return `${String(d.getDate()).padStart(2, '0')} ${months[d.getMonth()]}`;
+      }
+
+      function getTodayDOY() {
+        const now = new Date();
+        const start = new Date(now.getFullYear(), 0, 0);
+        return Math.floor((now - start) / 86400000);
+      }
+
+      // =========================================================================
+      // 2. THREE.JS SCENE, RENDERER & LIGHTING
+      // =========================================================================
+      const container = document.getElementById('canvas-container');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x87b5e6);
+      scene.fog = new THREE.FogExp2(0x9bc0e8, 0.0018);
+
+      const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.5, 900);
+      camera.position.set(22, 92, 112);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+      container.appendChild(renderer.domElement);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.maxPolarAngle = Math.PI / 2 - 0.03;
+      controls.minDistance = 20;
+      controls.maxDistance = 320;
+      controls.target.set(0, 18, 0);
+
+      // Lights
+      const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x57534e, 0.55);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xfff5e0, 2.2);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 2048;
+      sunLight.shadow.mapSize.height = 2048;
+      sunLight.shadow.camera.near = 10;
+      sunLight.shadow.camera.far = 380;
+      const dShadow = 110;
+      sunLight.shadow.camera.left = -dShadow;
+      sunLight.shadow.camera.right = dShadow;
+      sunLight.shadow.camera.top = dShadow;
+      sunLight.shadow.camera.bottom = -dShadow;
+      sunLight.shadow.bias = -0.0004;
+      sunLight.shadow.normalBias = 0.04;
+      scene.add(sunLight);
+      scene.add(sunLight.target);
+
+      // Subtle fill light from sky opposite sun
+      const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.25);
+      fillLight.position.set(-40, 50, -40);
+      scene.add(fillLight);
+
+      // =========================================================================
+      // 3. CITY BLOCK ALIGNMENT & TERRAIN
+      // =========================================================================
+      // Align block axes so local +Z points SE (Rua Maripá) and local -X points SW (Rua Estêvão Pinto).
+      // Since SE = 135° from North, and North = -20° from -Z, SE is at 115° CW from -Z.
+      // Rotating a group by Y = -25° aligns local +Z with SE? Let's compute exact angle:
+      // In Three.js, local +Z rotated around Y by theta gives (sin(theta), 0, cos(theta)).
+      // We want local +Z to equal FACADE_NORMALS.SE = (x, 0, z):
+      const BLOCK_ROT_Y = Math.atan2(FACADE_NORMALS.SE.x, FACADE_NORMALS.SE.z);
+      const cityGroup = new THREE.Group();
+      cityGroup.rotation.y = BLOCK_ROT_Y;
+      scene.add(cityGroup);
+
+      // Verify: in cityGroup local space:
+      // +Z = SE (Rua Maripá, front)
+      // -Z = NW (Rua do Chumbo, back)
+      // -X = SW (Rua Prof. Estêvão Pinto, left)
+      // +X = NE (Rua Irapetinga, right)
+
+      // Terrain with gentle Serra slope (higher towards NW/SW, lower towards SE/NE)
+      function getTerrainY(x, z) {
+        return -0.028 * x - 0.032 * z;
+      }
+
+      const groundGeo = new THREE.PlaneGeometry(360, 360, 48, 48);
+      groundGeo.rotateX(-Math.PI / 2);
+      const posAttr = groundGeo.attributes.position;
+      for (let i = 0; i < posAttr.count; i++) {
+        const vx = posAttr.getX(i);
+        const vz = posAttr.getZ(i);
+        posAttr.setY(i, getTerrainY(vx, vz));
+      }
+      groundGeo.computeVertexNormals();
+      const groundMat = new THREE.MeshStandardMaterial({ color: 0x606b58, roughness: 0.95 });
+      const groundMesh = new THREE.Mesh(groundGeo, groundMat);
+      groundMesh.receiveShadow = true;
+      cityGroup.add(groundMesh);
+
+      // Helper to add urban block/paving slabs
+      function addPavedPlot(x, z, w, d, color = 0x8d887e, h = 0.25) {
+        const y = getTerrainY(x, z);
+        const mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(w, h, d),
+          new THREE.MeshStandardMaterial({ color, roughness: 0.9 })
+        );
+        mesh.position.set(x, y + h / 2, z);
+        mesh.receiveShadow = true;
+        cityGroup.add(mesh);
+        return mesh;
+      }
+
+      // Main Block Plot & Surrounding Plots
+      addPavedPlot(-2, -2, 82, 74, 0x999286, 0.35);
+
+      // Roads (Asphalt)
+      const roadMat = new THREE.MeshStandardMaterial({ color: 0x333842, roughness: 0.85 });
+      function addRoad(x, z, w, d, rotY = 0) {
+        const y = getTerrainY(x, z) + 0.08;
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, 0.16, d), roadMat);
+        mesh.position.set(x, y, z);
+        mesh.rotation.y = rotY;
+        mesh.receiveShadow = true;
+        cityGroup.add(mesh);
+      }
+
+      addRoad(0, 41, 145, 11);       // Rua Maripá (SE)
+      addRoad(-49, -2, 11, 125);     // Rua Prof. Estêvão Pinto (SW)
+      addRoad(-2, -45, 145, 10);     // Rua do Chumbo (NW)
+      addRoad(46, -2, 11, 125);      // Rua Irapetinga (NE)
+
+      // Sports Courts & Pool across Rua Maripá (SE side)
+      function addSportsComplex() {
+        // Green Tennis Court (SE)
+        const tx = -8, tz = 62;
+        const ty = getTerrainY(tx, tz) + 0.2;
+        const courtBase = new THREE.Mesh(
+          new THREE.BoxGeometry(34, 0.3, 18),
+          new THREE.MeshStandardMaterial({ color: 0x3f6b4e, roughness: 0.85 })
+        );
+        courtBase.position.set(tx, ty, tz);
+        courtBase.receiveShadow = true;
+        cityGroup.add(courtBase);
+
+        // Court white lines
+        const lineMat = new THREE.MeshBasicMaterial({ color: 0xf1f5f9 });
+        const innerLines = new THREE.Mesh(new THREE.PlaneGeometry(24, 11), new THREE.MeshBasicMaterial({ color: 0x487a58 }));
+        innerLines.rotation.x = -Math.PI / 2;
+        innerLines.position.set(tx, ty + 0.16, tz);
+        cityGroup.add(innerLines);
+
+        const net = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.0, 12), lineMat);
+        net.position.set(tx, ty + 0.6, tz);
+        cityGroup.add(net);
+
+        // Multi-sport Court (Green + Red/Terracotta) to the right (NE along Rua Maripá)
+        const mx = 24, mz = 62;
+        const my = getTerrainY(mx, mz) + 0.2;
+        const multiBase = new THREE.Mesh(
+          new THREE.BoxGeometry(24, 0.3, 18),
+          new THREE.MeshStandardMaterial({ color: 0x3b7a5e, roughness: 0.85 })
+        );
+        multiBase.position.set(mx, my, mz);
+        multiBase.receiveShadow = true;
+        cityGroup.add(multiBase);
+
+        const multiInner = new THREE.Mesh(
+          new THREE.PlaneGeometry(18, 12),
+          new THREE.MeshStandardMaterial({ color: 0xb94a3e, roughness: 0.85 })
+        );
+        multiInner.rotation.x = -Math.PI / 2;
+        multiInner.position.set(mx, my + 0.16, mz);
+        multiInner.receiveShadow = true;
+        cityGroup.add(multiInner);
+
+        // Pool behind the courts
+        const px = 22, pz = 84;
+        const py = getTerrainY(px, pz) + 0.2;
+        const deck = new THREE.Mesh(
+          new THREE.BoxGeometry(26, 0.3, 16),
+          new THREE.MeshStandardMaterial({ color: 0xd6c7b2, roughness: 0.9 })
+        );
+        deck.position.set(px, py, pz);
+        deck.receiveShadow = true;
+        cityGroup.add(deck);
+
+        const water = new THREE.Mesh(
+          new THREE.BoxGeometry(16, 0.35, 8),
+          new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.2, metalness: 0.1 })
+        );
+        water.position.set(px, py + 0.05, pz);
+        cityGroup.add(water);
+      }
+      addSportsComplex();
+
+      // Tennis court on North side (next to low building on Rua do Chumbo)
+      {
+        const nx = 4, nz = -28;
+        const ny = getTerrainY(nx, nz) + 0.25;
+        const northCourt = new THREE.Mesh(
+          new THREE.BoxGeometry(19, 0.3, 10),
+          new THREE.MeshStandardMaterial({ color: 0x3d7a52, roughness: 0.85 })
+        );
+        northCourt.position.set(nx, ny, nz);
+        northCourt.receiveShadow = true;
+        cityGroup.add(northCourt);
+      }
+
+      // =========================================================================
+      // 4. TARGET BUILDING: EDIFÍCIO MOISÉS GARCIA (Rua Maripá, 50)
+      // =========================================================================
+      const targetGroup = new THREE.Group();
+      const baseY = getTerrainY(0, 0);
+      targetGroup.position.set(0, baseY, 0);
+      cityGroup.add(targetGroup);
+
+      const PODIUM_H = 4.0;
+      const FLOOR_H = 3.0;
+      const NUM_FLOORS = 12;
+      const BLDG_W = 16.5; // along SW-NE (X)
+      const BLDG_D = 21.5; // along NW-SE (Z)
+
+      // Materials
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0xe7e0d3, roughness: 0.78 });
+      const slabMat = new THREE.MeshStandardMaterial({ color: 0xd5cdbe, roughness: 0.82 });
+      const terracottaMat = new THREE.MeshStandardMaterial({ color: 0x9b573b, roughness: 0.75 });
+      const glassSmokeMat = new THREE.MeshStandardMaterial({
+        color: 0x4b362b,
+        roughness: 0.18,
+        metalness: 0.35,
+        transparent: true,
+        opacity: 0.78,
+      });
+      const windowMat = new THREE.MeshStandardMaterial({
+        color: 0x263547,
+        roughness: 0.15,
+        metalness: 0.45,
+      });
+      const tankMat = new THREE.MeshStandardMaterial({ color: 0x1d6fd6, roughness: 0.35 });
+      const darkRoofMat = new THREE.MeshStandardMaterial({ color: 0x3c4148, roughness: 0.7, metalness: 0.25 });
+
+      // Ground Podium (Embasamento)
+      const podium = new THREE.Mesh(new THREE.BoxGeometry(BLDG_W + 1.2, PODIUM_H, BLDG_D + 1.2), slabMat);
+      podium.position.y = PODIUM_H / 2;
+      podium.castShadow = true;
+      podium.receiveShadow = true;
+      targetGroup.add(podium);
+
+      // Adjacent Low Annex on SE/NE ("Casa Da Mostra") with dark metallic roof
+      const annex = new THREE.Mesh(new THREE.BoxGeometry(10.5, 4.4, 9.0), wallMat);
+      annex.position.set(BLDG_W / 2 + 5.8, 2.2, 6.5);
+      annex.castShadow = true;
+      annex.receiveShadow = true;
+      targetGroup.add(annex);
+
+      const annexRoof = new THREE.Mesh(new THREE.BoxGeometry(11.0, 0.35, 9.5), darkRoofMat);
+      annexRoof.position.set(BLDG_W / 2 + 5.8, 4.55, 6.5);
+      annexRoof.castShadow = true;
+      annexRoof.receiveShadow = true;
+      targetGroup.add(annexRoof);
+
+      // Store floor groups & highlight frames for individual floor analysis
+      const floorGroups = [];
+      const floorHighlights = [];
+
+      for (let f = 1; f <= NUM_FLOORS; f++) {
+        const fg = new THREE.Group();
+        const y0 = PODIUM_H + (f - 1) * FLOOR_H;
+        fg.position.y = y0;
+
+        // Main floor volume
+        const core = new THREE.Mesh(new THREE.BoxGeometry(BLDG_W, FLOOR_H - 0.12, BLDG_D), wallMat);
+        core.position.y = FLOOR_H / 2;
+        core.castShadow = true;
+        core.receiveShadow = true;
+        fg.add(core);
+
+        // Floor slab overhang line
+        const slab = new THREE.Mesh(new THREE.BoxGeometry(BLDG_W + 0.35, 0.22, BLDG_D + 0.35), slabMat);
+        slab.position.y = FLOOR_H - 0.11;
+        slab.castShadow = true;
+        slab.receiveShadow = true;
+        fg.add(slab);
+
+        // SE Facade (+Z): Recessed balcony column + wide windows
+        // Balcony recess backing (terracotta) on right-center of SE face
+        const seBalcBack = new THREE.Mesh(new THREE.BoxGeometry(6.2, FLOOR_H - 0.3, 0.4), terracottaMat);
+        seBalcBack.position.set(3.2, FLOOR_H / 2, BLDG_D / 2 + 0.05);
+        fg.add(seBalcBack);
+
+        const seBalcFloor = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.2, 1.3), slabMat);
+        seBalcFloor.position.set(3.2, 0.1, BLDG_D / 2 + 0.65);
+        seBalcFloor.castShadow = true;
+        seBalcFloor.receiveShadow = true;
+        fg.add(seBalcFloor);
+
+        const seGlass = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.05, 0.12), glassSmokeMat);
+        seGlass.position.set(3.2, 0.65, BLDG_D / 2 + 1.25);
+        fg.add(seGlass);
+
+        // SE wide window
+        const seWin = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.45, 0.12), windowMat);
+        seWin.position.set(-4.0, FLOOR_H * 0.55, BLDG_D / 2 + 0.02);
+        fg.add(seWin);
+
+        // SW Facade (-X): Two recessed balcony columns + wide windows
+        for (const bz of [-5.2, 4.8]) {
+          const swBack = new THREE.Mesh(new THREE.BoxGeometry(0.35, FLOOR_H - 0.3, 5.2), terracottaMat);
+          swBack.position.set(-BLDG_W / 2 - 0.02, FLOOR_H / 2, bz);
+          fg.add(swBack);
+
+          const swBalcFloor = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.2, 5.4), slabMat);
+          swBalcFloor.position.set(-BLDG_W / 2 - 0.6, 0.1, bz);
+          swBalcFloor.castShadow = true;
+          swBalcFloor.receiveShadow = true;
+          fg.add(swBalcFloor);
+
+          const swGlass = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.05, 5.4), glassSmokeMat);
+          swGlass.position.set(-BLDG_W / 2 - 1.15, 0.65, bz);
+          fg.add(swGlass);
+        }
+        const swWinMid = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.4, 3.2), windowMat);
+        swWinMid.position.set(-BLDG_W / 2 - 0.02, FLOOR_H * 0.55, -0.2);
+        fg.add(swWinMid);
+
+        // NW Facade (-Z): Vertical stacks of smaller windows
+        for (const wx of [-4.8, -1.5, 2.0, 5.0]) {
+          const nwWin = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.2, 0.12), windowMat);
+          nwWin.position.set(wx, FLOOR_H * 0.56, -BLDG_D / 2 - 0.02);
+          fg.add(nwWin);
+        }
+
+        // NE Facade (+X): Vertical stacks of smaller windows
+        for (const wz of [-6.5, -2.0, 2.5, 6.8]) {
+          const neWin = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.2, 2.0), windowMat);
+          neWin.position.set(BLDG_W / 2 + 0.02, FLOOR_H * 0.56, wz);
+          fg.add(neWin);
+        }
+
+        // Highlight frame for floor selection
+        const hlMat = new THREE.MeshBasicMaterial({
+          color: 0xfbbf24,
+          transparent: true,
+          opacity: 0.45,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        });
+        const hlBox = new THREE.Mesh(new THREE.BoxGeometry(BLDG_W + 2.6, FLOOR_H + 0.1, BLDG_D + 2.6), hlMat);
+        hlBox.position.y = FLOOR_H / 2;
+        hlBox.visible = false;
+        fg.add(hlBox);
+        floorHighlights.push(hlBox);
+
+        targetGroup.add(fg);
+        floorGroups.push(fg);
+      }
+
+      // Rooftop (Cobertura): Parapet, Machine Room, 3 Blue Cylindrical Water Tanks
+      const roofY = PODIUM_H + NUM_FLOORS * FLOOR_H;
+      const parapetTrim = new THREE.Mesh(new THREE.BoxGeometry(BLDG_W + 0.5, 0.9, BLDG_D + 0.5), terracottaMat);
+      parapetTrim.position.y = roofY + 0.45;
+      parapetTrim.castShadow = true;
+      parapetTrim.receiveShadow = true;
+      targetGroup.add(parapetTrim);
+
+      const roofDeck = new THREE.Mesh(new THREE.BoxGeometry(BLDG_W - 0.4, 0.4, BLDG_D - 0.4), slabMat);
+      roofDeck.position.y = roofY + 0.65;
+      roofDeck.receiveShadow = true;
+      targetGroup.add(roofDeck);
+
+      // Machine room
+      const machineRoom = new THREE.Mesh(new THREE.BoxGeometry(7.5, 3.2, 8.5), wallMat);
+      machineRoom.position.set(-0.5, roofY + 2.2, -1.5);
+      machineRoom.castShadow = true;
+      machineRoom.receiveShadow = true;
+      targetGroup.add(machineRoom);
+
+      // 3 Blue Cylindrical Water Tanks
+      const tankPositions = [
+        [-2.2, -2.5],
+        [ 1.2, -2.5],
+        [-0.5,  0.6],
+      ];
+      tankPositions.forEach(([tx, tz]) => {
+        const tank = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.35, 1.8, 20), tankMat);
+        tank.position.set(tx, roofY + 4.7, tz);
+        tank.castShadow = true;
+        tank.receiveShadow = true;
+        targetGroup.add(tank);
+      });
+
+      // Whole-building highlight outline
+      const wholeOutline = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(BLDG_W + 2.4, NUM_FLOORS * FLOOR_H + 1.0, BLDG_D + 2.4)),
+        new THREE.LineBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.7 })
+      );
+      wholeOutline.position.y = PODIUM_H + (NUM_FLOORS * FLOOR_H) / 2;
+      targetGroup.add(wholeOutline);
+
+      // =========================================================================
+      // 5. NEIGHBORING BUILDINGS (SOLAR OBSTRUCTIONS)
+      // =========================================================================
+      const neighborsGroup = new THREE.Group();
+      cityGroup.add(neighborsGroup);
+      const neighborMeshes = []; // Used for accurate raycast shading diagnostic
+
+      function addNeighborBox(x, z, w, h, d, color, options = {}) {
+        const y = getTerrainY(x, z);
+        const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.85 });
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        mesh.position.set(x, y + h / 2, z);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        if (options.rotY) mesh.rotation.y = options.rotY;
+        neighborsGroup.add(mesh);
+        neighborMeshes.push(mesh);
+
+        // Optional ceramic pitched roof
+        if (options.ceramicRoof) {
+          const roof = new THREE.Mesh(
+            new THREE.BoxGeometry(w + 0.6, 1.4, d + 0.6),
+            new THREE.MeshStandardMaterial({ color: 0xb85d38, roughness: 0.8 })
+          );
+          roof.position.set(x, y + h + 0.7, z);
+          if (options.rotY) roof.rotation.y = options.rotY;
+          roof.castShadow = true;
+          roof.receiveShadow = true;
+          neighborsGroup.add(roof);
+          neighborMeshes.push(roof);
+        }
+
+        // Optional solar panels + rooftop pool (for modern SW buildings)
+        if (options.modernRoof) {
+          const panelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.25, metalness: 0.6 });
+          for (let p = -1; p <= 1; p++) {
+            const panel = new THREE.Mesh(new THREE.BoxGeometry(w * 0.55, 0.25, 2.2), panelMat);
+            panel.position.set(x, y + h + 0.35, z + p * 3.0 - 2.0);
+            panel.rotation.x = 0.25;
+            neighborsGroup.add(panel);
+          }
+          const pool = new THREE.Mesh(
+            new THREE.BoxGeometry(w * 0.38, 0.35, 3.2),
+            new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.2 })
+          );
+          pool.position.set(x - w * 0.18, y + h + 0.2, z + d * 0.28);
+          neighborsGroup.add(pool);
+        }
+
+        return mesh;
+      }
+
+      // 1) Tall Tower to NE (Rua Irapetinga, right) — ~20 floors / ~58m, reddish-brown & cream
+      addNeighborBox(26, -15, 19, 58, 22, 0x8a4f3d);
+      addNeighborBox(24, -13, 12, 58.5, 14, 0xdfd3c3);
+
+      // 2) Two Modern Dark-Gray Buildings to SW (Rua Prof. Estêvão Pinto, bottom-left) — ~7-8 floors / ~23m
+      addNeighborBox(-27, 17, 13, 23, 18, 0x4b5159, { modernRoof: true });
+      addNeighborBox(-29, -5, 12, 22, 16, 0x525861, { modernRoof: true });
+
+      // 3) Three Buildings to W/NW (Rua do Chumbo / Estêvão Pinto, left) — ~6-8 floors / ~22m, light + orange roofs
+      addNeighborBox(-29, -27, 13, 22, 15, 0xd8d2c7, { ceramicRoof: true });
+      addNeighborBox(-15, -24, 13, 24, 15, 0xc9b9a6, { ceramicRoof: true });
+      addNeighborBox(-65, -22, 14, 21, 16, 0xd6cfc4, { ceramicRoof: true });
+
+      // 4) Low Building to North (Rua do Chumbo, top) — ~6 floors / ~20m next to tennis court
+      addNeighborBox(4, -17, 18, 20, 9.5, 0xdcd7cd);
+
+      // Additional background context buildings across surrounding streets
+      addNeighborBox(66, -14, 20, 26, 28, 0xc7bfb2);
+      addNeighborBox(-68, 12, 15, 22, 18, 0xb8b0a4, { ceramicRoof: true });
+
+      // Stylized Trees around the block
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 });
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x3b6e3c, roughness: 0.85 });
+      const treeCoords = [
+        [-14, 26], [-18, 8], [16, 22], [28, 18], [34, 8],
+        [-38, 28], [-38, -14], [18, -33], [-42, 46], [42, 46],
+        [-28, 52], [38, 58], [8, 48]
+      ];
+      treeCoords.forEach(([tx, tz]) => {
+        const ty = getTerrainY(tx, tz);
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, 2.6, 6), trunkMat);
+        trunk.position.set(tx, ty + 1.3, tz);
+        trunk.castShadow = true;
+        neighborsGroup.add(trunk);
+
+        const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(2.3, 1), leafMat);
+        crown.position.set(tx, ty + 3.8, tz);
+        crown.castShadow = true;
+        crown.receiveShadow = true;
+        neighborsGroup.add(crown);
+      });
+
+      // =========================================================================
+      // 6. COMPASS ROSE ON GROUND (Rosa dos Ventos)
+      // =========================================================================
+      function createCompassRose() {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, 512, 512);
+
+        const cx = 256, cy = 256, r = 210;
+        ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Crosshairs
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - r); ctx.lineTo(cx, cy + r);
+        ctx.moveTo(cx - r, cy); ctx.lineTo(cx + r, cy);
+        ctx.stroke();
+
+        // North pointer
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - r + 15);
+        ctx.lineTo(cx - 18, cy - 20);
+        ctx.lineTo(cx + 18, cy - 20);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.font = 'bold 42px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillText('N', cx, cy - r - 24);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillText('S', cx, cy + r + 26);
+        ctx.fillText('L', cx + r + 26, cy);
+        ctx.fillText('O', cx - r - 26, cy);
+
+        const tex = new THREE.CanvasTexture(c);
+        const plane = new THREE.Mesh(
+          new THREE.PlaneGeometry(24, 24),
+          new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })
+        );
+        plane.rotation.x = -Math.PI / 2;
+        // Align with True North in world space!
+        plane.rotation.z = -NORTH_SCREEN_ANGLE;
+        plane.position.set(-48, 0.8, 48);
+        scene.add(plane);
+      }
+      createCompassRose();
+
+      // =========================================================================
+      // 7. 3D SOLAR TRAJECTORY ARCS & SUN SPHERE
+      // =========================================================================
+      const solarArcsGroup = new THREE.Group();
+      scene.add(solarArcsGroup);
+
+      const ARC_RADIUS = 88;
+
+      function buildDayArc(dayOfYear, color, opacity = 0.85) {
+        const pts = [];
+        for (let m = 240; m <= 1200; m += 10) {
+          const { azimuth, elevation } = computeSolarPosition(dayOfYear, m);
+          if (elevation >= -1) {
+            pts.push(solarToWorldDir(azimuth, Math.max(0, elevation)).multiplyScalar(ARC_RADIUS));
+          }
+        }
+        if (pts.length < 2) return null;
+        const geo = new THREE.BufferGeometry().setFromPoints(pts);
+        const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity });
+        return new THREE.Line(geo, mat);
+      }
+
+      // Reference arcs: Summer Solstice (Dec 21 = 355), Equinox (Mar 20 = 79), Winter Solstice (Jun 21 = 172)
+      const summerArc = buildDayArc(355, 0xf97316, 0.55);
+      const equinoxArc = buildDayArc(79, 0x38bdf8, 0.55);
+      const winterArc = buildDayArc(172, 0xa855f7, 0.55);
+      if (summerArc) solarArcsGroup.add(summerArc);
+      if (equinoxArc) solarArcsGroup.add(equinoxArc);
+      if (winterArc) solarArcsGroup.add(winterArc);
+
+      let currentDayArc = null;
+
+      // Sun sphere & glow
+      const sunSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(3.2, 24, 24),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a })
+      );
+      solarArcsGroup.add(sunSphere);
+
+      // =========================================================================
+      // 8. 2D PROJECTED LABELS (STREETS & POIs)
+      // =========================================================================
+      const labelsLayer = document.getElementById('labels-layer');
+      const labelDefs = [
+        { text: 'Ed. Moisés Garcia', pos: new THREE.Vector3(0, PODIUM_H + NUM_FLOORS * FLOOR_H + 8, 0), cls: 'building-tag' },
+        { text: 'Casa Da Mostra', pos: new THREE.Vector3(BLDG_W / 2 + 6, 6, 6.5), cls: 'poi-tag' },
+        { text: 'Rua Maripá', pos: new THREE.Vector3(0, 1.5, 41), cls: 'street-label' },
+        { text: 'R. Prof. Estêvão Pinto', pos: new THREE.Vector3(-49, 1.5, 6), cls: 'street-label' },
+        { text: 'Rua do Chumbo', pos: new THREE.Vector3(-4, 1.5, -45), cls: 'street-label' },
+        { text: 'Rua Irapetinga', pos: new THREE.Vector3(46, 1.5, -6), cls: 'street-label' },
+      ];
+
+      const labelElements = labelDefs.map(def => {
+        const el = document.createElement('div');
+        el.className = def.cls;
+        el.textContent = def.text;
+        labelsLayer.appendChild(el);
+        return { def, el };
+      });
+
+      function updateLabels() {
+        if (!state.showLabels) {
+          labelsLayer.style.display = 'none';
+          return;
+        }
+        labelsLayer.style.display = 'block';
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        cityGroup.updateMatrixWorld();
+
+        labelElements.forEach(({ def, el }) => {
+          const worldPos = def.pos.clone().applyMatrix4(cityGroup.matrixWorld);
+          worldPos.project(camera);
+          if (worldPos.z > 1) {
+            el.style.display = 'none';
+          } else {
+            el.style.display = 'block';
+            el.style.left = `${(worldPos.x * 0.5 + 0.5) * w}px`;
+            el.style.top = `${(-worldPos.y * 0.5 + 0.5) * h}px`;
+          }
+        });
+      }
+
+      // =========================================================================
+      // 9. RAYCAST FACADE SHADING DIAGNOSTIC
+      // =========================================================================
+      const raycaster = new THREE.Raycaster();
+
+      function evaluateFacadeInsolation(sunDir, elevation) {
+        const results = {};
+        const facadeKeys = ['SE', 'SW', 'NW', 'NE'];
+
+        if (elevation <= 0.5) {
+          facadeKeys.forEach(k => {
+            results[k] = { status: 'shade', label: 'Noite / Sem sol' };
+          });
+          return results;
+        }
+
+        // Determine sample Y heights in targetGroup local space
+        let sampleYs = [];
+        if (state.selectedFloor === 'all') {
+          for (let f = 2; f <= 12; f += 2) {
+            sampleYs.push(PODIUM_H + (f - 0.5) * FLOOR_H);
+          }
+        } else {
+          const f = parseInt(state.selectedFloor, 10);
+          sampleYs = [PODIUM_H + (f - 0.5) * FLOOR_H];
+        }
+
+        const localNormals = {
+          SE: new THREE.Vector3(0, 0, 1),
+          SW: new THREE.Vector3(-1, 0, 0),
+          NW: new THREE.Vector3(0, 0, -1),
+          NE: new THREE.Vector3(1, 0, 0),
+        };
+
+        cityGroup.updateMatrixWorld();
+        targetGroup.updateMatrixWorld();
+
+        facadeKeys.forEach(k => {
+          const worldNormal = FACADE_NORMALS[k];
+          const dot = sunDir.dot(worldNormal);
+          if (dot <= 0.02) {
+            results[k] = { status: 'shade', label: 'Sombra própria' };
+            return;
+          }
+
+          if (!state.showNeighbors) {
+            results[k] = { status: 'sun', label: 'Sol direto (100%)' };
+            return;
+          }
+
+          // Sample points across facade width
+          const offsets = [-5.5, 0, 5.5];
+          let litCount = 0;
+          let totalCount = 0;
+
+          sampleYs.forEach(sy => {
+            offsets.forEach(off => {
+              let lx = 0, lz = 0;
+              if (k === 'SE') { lx = off; lz = BLDG_D / 2 + 1.5; }
+              if (k === 'NW') { lx = off; lz = -BLDG_D / 2 - 0.5; }
+              if (k === 'SW') { lx = -BLDG_W / 2 - 1.5; lz = off; }
+              if (k === 'NE') { lx = BLDG_W / 2 + 0.5; lz = off; }
+
+              const origin = new THREE.Vector3(lx, sy, lz).applyMatrix4(targetGroup.matrixWorld);
+              raycaster.set(origin, sunDir);
+              const hits = raycaster.intersectObjects(neighborMeshes, false);
+              totalCount++;
+              if (hits.length === 0) litCount++;
+            });
+          });
+
+          const pct = Math.round((litCount / totalCount) * 100);
+          if (pct >= 75) {
+            results[k] = { status: 'sun', label: `Sol direto (${pct}%)` };
+          } else if (pct > 0) {
+            results[k] = { status: 'partial', label: `Parcial (${pct}%)` };
+          } else {
+            results[k] = { status: 'shade', label: 'Sombreada pelo entorno' };
+          }
+        });
+
+        return results;
+      }
+
+      // =========================================================================
+      // 10. APPLICATION STATE & ATMOSPHERIC UPDATER
+      // =========================================================================
+      const state = {
+        dayOfYear: 338,     // Dec 4
+        minutes: 570,       // 09:30
+        playing: false,
+        speed: 1,
+        selectedFloor: 'all',
+        showSolarArcs: true,
+        showNeighbors: true,
+        showLabels: true,
+        showHighlight: true,
+      };
+
+      const ui = {
+        azimuth: document.getElementById('val-azimuth'),
+        elevation: document.getElementById('val-elevation'),
+        sunrise: document.getElementById('val-sunrise'),
+        sunset: document.getElementById('val-sunset'),
+        labelTime: document.getElementById('label-time'),
+        labelDate: document.getElementById('label-date'),
+        sliderTime: document.getElementById('slider-time'),
+        sliderDay: document.getElementById('slider-day'),
+        btnPlay: document.getElementById('btn-play'),
+        speedSelect: document.getElementById('speed-select'),
+        floorSelect: document.getElementById('floor-select'),
+        diagScope: document.getElementById('diag-scope'),
+      };
+
+      function updateSolarAndAtmosphere(rebuildArc = false) {
+        const { azimuth, elevation, sunriseMin, sunsetMin } = computeSolarPosition(state.dayOfYear, state.minutes);
+        const sunDir = solarToWorldDir(azimuth, Math.max(elevation, -5));
+
+        // Update UI Telemetry
+        ui.azimuth.textContent = `${azimuth.toFixed(1)}°`;
+        ui.elevation.textContent = `${elevation.toFixed(1)}°`;
+        ui.sunrise.textContent = formatMinutes(sunriseMin);
+        ui.sunset.textContent = formatMinutes(sunsetMin);
+        ui.labelTime.textContent = formatMinutes(state.minutes);
+        ui.labelDate.textContent = dayOfYearToString(state.dayOfYear);
+
+        // Update Sun Light & Sphere
+        sunLight.position.copy(sunDir).multiplyScalar(140);
+        sunSphere.position.copy(sunDir).multiplyScalar(ARC_RADIUS);
+        sunSphere.visible = elevation > -1;
+
+        if (rebuildArc) {
+          if (currentDayArc) solarArcsGroup.remove(currentDayArc);
+          currentDayArc = buildDayArc(state.dayOfYear, 0xfbbf24, 0.95);
+          if (currentDayArc) solarArcsGroup.add(currentDayArc);
+        }
+
+        // Atmospheric Sky, Fog & Light Color
+        if (elevation <= 0) {
+          // Night
+          sunLight.intensity = 0;
+          sunLight.castShadow = false;
+          hemiLight.intensity = 0.25;
+          hemiLight.color.setHex(0x1e293b);
+          hemiLight.groundColor.setHex(0x0f172a);
+          scene.background.setHex(0x0b1222);
+          scene.fog.color.setHex(0x0b1222);
+        } else if (elevation < 15) {
+          // Golden Hour (Dawn / Dusk)
+          const t = elevation / 15;
+          sunLight.castShadow = true;
+          sunLight.intensity = 0.6 + t * 1.3;
+          sunLight.color.setRGB(1.0, 0.58 + 0.35 * t, 0.32 + 0.52 * t);
+          hemiLight.intensity = 0.35 + 0.2 * t;
+          hemiLight.color.setRGB(0.6 + 0.25 * t, 0.55 + 0.32 * t, 0.65 + 0.3 * t);
+          const skyColor = new THREE.Color().setRGB(0.28 + 0.25 * t, 0.34 + 0.37 * t, 0.52 + 0.38 * t);
+          scene.background.copy(skyColor);
+          scene.fog.color.copy(skyColor);
+        } else {
+          // Daytime
+          const t = Math.min(1, (elevation - 15) / 50);
+          sunLight.castShadow = true;
+          sunLight.intensity = 1.9 + t * 0.45;
+          sunLight.color.setRGB(1.0, 0.94 + 0.05 * t, 0.84 + 0.12 * t);
+          hemiLight.intensity = 0.55 + t * 0.15;
+          hemiLight.color.setHex(0xdbeafe);
+          hemiLight.groundColor.setHex(0x57534e);
+          const skyColor = new THREE.Color(0x82b3e8).lerp(new THREE.Color(0x63a4eb), t);
+          scene.background.copy(skyColor);
+          scene.fog.color.copy(skyColor);
+        }
+
+        // Update Facade Diagnostic
+        const diag = evaluateFacadeInsolation(sunDir, elevation);
+        ['SE', 'SW', 'NW', 'NE'].forEach(k => {
+          const chip = document.getElementById(`diag-${k}`);
+          const statusEl = chip.querySelector('.facade-status');
+          const textEl = chip.querySelector('.status-text');
+          statusEl.className = `facade-status status-${diag[k].status}`;
+          textEl.textContent = diag[k].label;
+
+          const mdot = document.getElementById(`mdot-${k}`);
+          if (mdot) mdot.className = `mobile-dot-pill status-${diag[k].status}`;
+        });
+
+        const mobileAzEl = document.getElementById('mobile-az-el');
+        if (mobileAzEl) mobileAzEl.textContent = `Az ${azimuth.toFixed(0)}° · El ${elevation.toFixed(0)}°`;
+        const mnavDateTxt = document.getElementById('mnav-date-txt');
+        if (mnavDateTxt) mnavDateTxt.textContent = ui.labelDate.textContent;
+      }
+
+      // =========================================================================
+      // 11. CAMERA PRESETS & INTERACTIONS
+      // =========================================================================
+      function setCameraPreset(preset) {
+        cityGroup.updateMatrixWorld();
+        const center = new THREE.Vector3(0, 18, 0).applyMatrix4(cityGroup.matrixWorld);
+        let localOffset;
+
+        switch (preset) {
+          case 'aerial':
+            // Matches reference aerial photo angle
+            localOffset = new THREE.Vector3(-42, 74, 78);
+            break;
+          case 'top':
+            localOffset = new THREE.Vector3(0, 135, 8);
+            break;
+          case 'SE':
+            localOffset = new THREE.Vector3(0, 26, 78);
+            break;
+          case 'SW':
+            localOffset = new THREE.Vector3(-78, 26, 0);
+            break;
+          case 'NW':
+            localOffset = new THREE.Vector3(0, 28, -78);
+            break;
+          case 'NE':
+            localOffset = new THREE.Vector3(78, 28, 0);
+            break;
+          case 'street':
+            localOffset = new THREE.Vector3(-22, 6, 52);
+            break;
+          default:
+            localOffset = new THREE.Vector3(-42, 74, 78);
+        }
+
+        const portraitScale = window.innerWidth < window.innerHeight ? 1.28 : 1.0;
+        const worldOffset = localOffset.multiplyScalar(portraitScale).applyAxisAngle(VEC_UP, BLOCK_ROT_Y);
+        camera.position.copy(center).add(worldOffset);
+        controls.target.copy(center);
+        controls.update();
+      }
+
+      document.querySelectorAll('.cam-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.cam-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          setCameraPreset(btn.dataset.cam);
+        });
+      });
+
+      // Floor selector
+      function updateFloorHighlight() {
+        const val = ui.floorSelect.value;
+        state.selectedFloor = val;
+        ui.diagScope.textContent = val === 'all' ? 'Prédio Inteiro' : `${val}º Andar`;
+
+        floorHighlights.forEach((hl, idx) => {
+          const floorNum = idx + 1;
+          hl.visible = state.showHighlight && val !== 'all' && String(floorNum) === val;
+        });
+        wholeOutline.visible = state.showHighlight && val === 'all';
+        updateSolarAndAtmosphere(false);
+      }
+      ui.floorSelect.addEventListener('change', updateFloorHighlight);
+
+      // Sliders & Play
+      ui.sliderTime.addEventListener('input', e => {
+        state.minutes = parseInt(e.target.value, 10);
+        updateSolarAndAtmosphere(false);
+      });
+
+      ui.sliderDay.addEventListener('input', e => {
+        state.dayOfYear = parseInt(e.target.value, 10);
+        updateSolarAndAtmosphere(true);
+      });
+
+      ui.btnPlay.addEventListener('click', () => {
+        state.playing = !state.playing;
+        ui.btnPlay.textContent = state.playing ? '⏸ Pausar' : '▶ Animar';
+      });
+
+      ui.speedSelect.addEventListener('change', e => {
+        state.speed = parseFloat(e.target.value);
+      });
+
+      document.querySelectorAll('.date-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const d = btn.dataset.day === 'today' ? getTodayDOY() : parseInt(btn.dataset.day, 10);
+          state.dayOfYear = d;
+          ui.sliderDay.value = d;
+          updateSolarAndAtmosphere(true);
+        });
+      });
+
+      // Layer Toggles
+      document.getElementById('toggle-solar-arcs').addEventListener('change', e => {
+        state.showSolarArcs = e.target.checked;
+        solarArcsGroup.visible = state.showSolarArcs;
+      });
+
+      document.getElementById('toggle-neighbors').addEventListener('change', e => {
+        state.showNeighbors = e.target.checked;
+        neighborsGroup.visible = state.showNeighbors;
+        updateSolarAndAtmosphere(false);
+      });
+
+      document.getElementById('toggle-labels').addEventListener('change', e => {
+        state.showLabels = e.target.checked;
+        updateLabels();
+      });
+
+      document.getElementById('toggle-highlight').addEventListener('change', e => {
+        state.showHighlight = e.target.checked;
+        updateFloorHighlight();
+      });
+
+      // Mobile Drawers & Toggles
+      const panelHeader = document.getElementById('panel-header');
+      const panelControls = document.getElementById('panel-controls');
+      const panelTime = document.getElementById('panel-time');
+      const mnavSolar = document.getElementById('mnav-solar');
+      const mnavControls = document.getElementById('mnav-controls');
+      const mnavDate = document.getElementById('mnav-date');
+      const btnCloseControls = document.getElementById('btn-close-controls');
+
+      mnavSolar.addEventListener('click', () => {
+        const open = panelHeader.classList.toggle('mobile-expanded');
+        mnavSolar.classList.toggle('active', open);
+        if (open) {
+          panelControls.classList.remove('mobile-open');
+          mnavControls.classList.remove('active');
+        }
+      });
+
+      mnavControls.addEventListener('click', () => {
+        const open = panelControls.classList.toggle('mobile-open');
+        mnavControls.classList.toggle('active', open);
+        if (open) {
+          panelHeader.classList.remove('mobile-expanded');
+          mnavSolar.classList.remove('active');
+        }
+      });
+
+      btnCloseControls.addEventListener('click', () => {
+        panelControls.classList.remove('mobile-open');
+        mnavControls.classList.remove('active');
+      });
+
+      mnavDate.addEventListener('click', () => {
+        const open = panelTime.classList.toggle('mobile-date-open');
+        mnavDate.classList.toggle('active', open);
+      });
+
+      // Resize
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // =========================================================================
+      // 12. INITIALIZE & ANIMATION LOOP
+      // =========================================================================
+      setCameraPreset('aerial');
+      updateSolarAndAtmosphere(true);
+      updateFloorHighlight();
+
+      let lastTs = performance.now();
+      function animate(ts) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.1, (ts - lastTs) / 1000);
+        lastTs = ts;
+
+        if (state.playing) {
+          state.minutes = (state.minutes + dt * 60 * state.speed) % 1440;
+          ui.sliderTime.value = Math.round(state.minutes);
+          updateSolarAndAtmosphere(false);
+        }
+
+        controls.update();
+        updateLabels();
+        renderer.render(scene, camera);
+      }
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
