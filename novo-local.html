@@ -658,7 +658,7 @@
       flex-direction: column;
       align-items: center;
       gap: 8px;
-      max-width: calc(100vw - 110px);
+      max-width: min(760px, max(320px, calc(100vw - 660px)));
     }
     #interior-bar.visible { display: flex; }
     .interior-top {
@@ -715,22 +715,69 @@
     }
 
     /* Mobile-only UI Elements (Hidden on Desktop) */
-    #mobile-topbar, #mobile-bottom-dock, #mobile-drawer {
+    #mobile-topbar, #mobile-bottom-dock, #mobile-drawer, #m-hud-restore {
       display: none;
     }
+    .m-hud-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
 
-    /* ================= MOBILE RESPONSIVE ================= */
-    @media (max-width: 820px) {
+    /* ================= MOBILE RESPONSIVE (PORTRAIT + LANDSCAPE) ================= */
+    @media (max-width: 820px), (max-height: 520px) {
       #sidebar, #telemetry-hud, #btn-open-sidebar {
         display: none !important;
+      }
+
+      #mobile-topbar, #mobile-bottom-dock, #compass-widget, #interior-bar {
+        transition: opacity 0.2s ease;
+      }
+
+      body.m-hud-hidden #mobile-topbar,
+      body.m-hud-hidden #mobile-bottom-dock,
+      body.m-hud-hidden #mobile-drawer,
+      body.m-hud-hidden #compass-widget,
+      body.m-hud-hidden #interior-bar {
+        opacity: 0 !important;
+        pointer-events: none !important;
+      }
+
+      #m-hud-restore {
+        display: none;
+        position: fixed;
+        top: max(8px, env(safe-area-inset-top));
+        left: max(10px, env(safe-area-inset-left));
+        z-index: 28;
+        padding: 6px 11px;
+        border-radius: 99px;
+        color: #f8fafc;
+        font-size: 11px;
+        font-weight: 600;
+        align-items: center;
+        gap: 5px;
+        cursor: pointer;
+        border: 1px solid var(--border-strong);
+      }
+      body.m-hud-hidden #m-hud-restore {
+        display: inline-flex;
       }
 
       #mobile-topbar {
         display: flex;
         position: fixed;
         top: max(10px, env(safe-area-inset-top));
-        left: 10px;
-        right: 78px;
+        left: max(10px, env(safe-area-inset-left));
+        right: calc(68px + max(10px, env(safe-area-inset-right)));
         z-index: 22;
         border-radius: 13px;
         padding: 8px 12px;
@@ -771,7 +818,7 @@
       #compass-widget {
         top: max(10px, env(safe-area-inset-top));
         bottom: auto;
-        right: 10px;
+        right: max(10px, env(safe-area-inset-right));
         width: 58px;
         height: 58px;
       }
@@ -780,8 +827,8 @@
 
       /* Interior Bar above mobile dock — ultra-compact 2-row horizontal swipeable strip */
       #interior-bar {
-        left: 10px;
-        right: 10px;
+        left: max(10px, env(safe-area-inset-left));
+        right: max(10px, env(safe-area-inset-right));
         transform: none;
         width: auto;
         max-width: none !important;
@@ -833,8 +880,8 @@
         flex-direction: column;
         gap: 6px;
         position: fixed;
-        left: 10px;
-        right: 10px;
+        left: max(10px, env(safe-area-inset-left));
+        right: max(10px, env(safe-area-inset-right));
         bottom: max(8px, env(safe-area-inset-bottom));
         z-index: 23;
         border-radius: 14px;
@@ -901,11 +948,11 @@
         display: flex;
         flex-direction: column;
         position: fixed;
-        left: 10px;
-        right: 10px;
+        left: max(10px, env(safe-area-inset-left));
+        right: max(10px, env(safe-area-inset-right));
         bottom: calc(114px + env(safe-area-inset-bottom));
         max-height: 54vh;
-        z-index: 24;
+        z-index: 26;
         border-radius: 16px;
         overflow: hidden;
         transform: translateY(120%);
@@ -934,6 +981,124 @@
         flex-direction: column;
         gap: 12px;
       }
+    }
+
+    /* ================= MOBILE LANDSCAPE OPTIMIZATIONS ================= */
+    @media (max-height: 520px) and (min-width: 521px) {
+      #mobile-topbar {
+        top: max(6px, env(safe-area-inset-top));
+        right: calc(52px + max(10px, env(safe-area-inset-right)));
+        padding: 4px 10px;
+        border-radius: 11px;
+        gap: 8px;
+      }
+      .m-title-wrap {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        overflow: hidden;
+      }
+      .m-title { font-size: 12.5px; flex-shrink: 0; }
+      .m-sub {
+        font-size: 10px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .m-sun-pill { padding: 3px 7px; font-size: 10.5px; }
+
+      #compass-widget {
+        top: max(6px, env(safe-area-inset-top));
+        width: 44px;
+        height: 44px;
+      }
+      #compass-dial { width: 36px; height: 36px; }
+
+      #mobile-bottom-dock {
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+        bottom: max(6px, env(safe-area-inset-bottom));
+        padding: 5px 8px;
+        border-radius: 12px;
+      }
+      .m-time-row {
+        flex: 1 1 auto;
+        min-width: 165px;
+        gap: 6px;
+      }
+      .m-play-btn {
+        width: 30px;
+        height: 30px;
+        font-size: 12px;
+        border-radius: 8px;
+      }
+      .m-nav-tabs {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex-shrink: 0;
+      }
+      .m-tab-btn {
+        padding: 5px 8px;
+        font-size: 10.5px;
+        white-space: nowrap;
+        border-radius: 8px;
+      }
+
+      /* Single-row slim interior strip above landscape dock */
+      #interior-bar {
+        flex-direction: row;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 8px;
+        border-radius: 11px;
+        bottom: calc(50px + max(6px, env(safe-area-inset-bottom)));
+      }
+      #interior-bar .interior-top { display: contents; }
+      #interior-bar .interior-badge {
+        order: 1;
+        flex: 0 0 auto;
+        max-width: 170px;
+        font-size: 10.5px;
+      }
+      #interior-bar .room-pills {
+        order: 3;
+        flex: 1 1 auto;
+        min-width: 0;
+        padding-right: 10px;
+        -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 14px), transparent);
+        mask-image: linear-gradient(to right, #000 calc(100% - 14px), transparent);
+      }
+      #interior-bar.minimized .room-pills { display: flex; }
+      #interior-bar .room-pill {
+        padding: 3px 7px;
+        font-size: 10px;
+      }
+      #interior-bar #int-fov-toggle,
+      #interior-bar #int-lamps-toggle,
+      #interior-bar #int-exit-btn {
+        order: 4;
+        flex-shrink: 0;
+      }
+      #interior-bar #int-collapse-btn { display: none; }
+
+      #mobile-drawer {
+        bottom: calc(50px + max(6px, env(safe-area-inset-bottom)));
+        max-height: calc(100vh - 96px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+        max-height: calc(100dvh - 96px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+        border-radius: 13px;
+      }
+      .m-drawer-header { padding: 7px 12px; font-size: 12px; }
+      .m-drawer-content { padding: 8px 12px 10px; gap: 8px; }
+      .m-drawer-content .btn-grid-2 { grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); }
+      .m-drawer-content .metrics-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+      .m-drawer-content .facade-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+      .m-drawer-content .toggle-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    }
+    @media (max-height: 520px) and (max-width: 660px) {
+      #mobile-topbar .m-sub { display: none; }
+      .m-tab-btn { padding: 5px 6px; font-size: 10px; }
     }
   </style>
 </head>
@@ -1122,7 +1287,7 @@
   </section>
 
   <!-- Interior 3D Walkthrough Floating Controls (iPhone 0.5x Ultra-Wide) -->
-  <div id="interior-bar" class="glass" style="max-width: min(94vw, 760px);">
+  <div id="interior-bar" class="glass">
     <div class="interior-top">
       <span class="interior-badge">🏠 <span class="m-hide">Interior 3D — </span><span id="walk-spot-title">Sala (28,5 m²)</span></span>
       <button class="room-pill active" id="int-fov-toggle" title="Alternar lente grande-angular 0,5× (estilo iPhone) ou 1×">0,5×</button>
@@ -1130,7 +1295,7 @@
       <button class="room-pill" id="int-collapse-btn" title="Recolher/expandir cômodos">▾</button>
       <button class="room-pill" id="int-exit-btn" style="border-color:rgba(251,113,133,0.6);color:#fecdd3;">✕</button>
     </div>
-    <div class="room-pills" id="room-pills" style="flex-wrap:wrap;justify-content:center;">
+    <div class="room-pills" id="room-pills">
       <button class="room-pill active" data-spot="sala">Sala</button>
       <button class="room-pill" data-spot="cozinha">Cozinha</button>
       <button class="room-pill" data-spot="suite">Suíte</button>
@@ -1178,7 +1343,9 @@
       <option value="novo-local.html" selected>Rua Bellevue</option>
     </select>
     <div class="m-sun-pill" id="m-time-pill">09:30</div>
+    <button id="m-hud-toggle" class="m-hud-btn" title="Ocultar controles (tela limpa)" aria-label="Ocultar controles">👁️</button>
   </header>
+  <button id="m-hud-restore" class="glass" title="Mostrar controles">👁️ Controles</button>
 
   <!-- Mobile Expandable Drawer -->
   <div id="mobile-drawer" class="glass">
@@ -1267,7 +1434,7 @@
       }
     };
 
-    const isMobileViewport = () => window.innerWidth <= 820;
+    const isMobileViewport = () => window.innerWidth <= 820 || window.innerHeight <= 520;
 
     // 3. REAL ASTRONOMICAL SOLAR ENGINE (NOAA Equations)
     // =========================================================================
@@ -2931,6 +3098,7 @@
       controls.maxDistance = 260;
       controls.maxPolarAngle = Math.PI * 0.495;
       controls.enablePan = true;
+      controls.rotateSpeed = 1;
 
       let pos, look;
       switch (presetName) {
@@ -3035,6 +3203,7 @@
       controls.maxDistance = 0.85;
       controls.maxPolarAngle = Math.PI * 0.86;
       controls.enablePan = false;
+      controls.rotateSpeed = -1;
       document.getElementById('interior-bar').classList.add('visible');
       document.getElementById('btn-enter-walk').classList.add('inside-active');
       document.getElementById('enter-walk-text').textContent = 'Sair do Interior 3D';
@@ -3048,6 +3217,7 @@
 
     function exitWalkMode(skipFly = false) {
       state.walkMode = false;
+      controls.rotateSpeed = 1;
       camera.fov = 46;
       camera.updateProjectionMatrix();
       document.getElementById('interior-bar').classList.remove('visible');
@@ -3446,6 +3616,13 @@
 
     document.querySelectorAll('.m-tab-btn').forEach(btn => btn.addEventListener('click', () => openMobileTab(btn.dataset.mtab)));
     document.getElementById('m-drawer-close').addEventListener('click', closeMobileDrawer);
+    document.getElementById('m-hud-toggle').addEventListener('click', () => {
+      document.body.classList.add('m-hud-hidden');
+      closeMobileDrawer();
+    });
+    document.getElementById('m-hud-restore').addEventListener('click', () => {
+      document.body.classList.remove('m-hud-hidden');
+    });
 
     // =========================================================================
     // 18. ANIMATION LOOP & INITIALIZATION
