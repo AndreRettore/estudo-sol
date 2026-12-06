@@ -16,6 +16,7 @@ import { TelemetryHud } from './components/TelemetryHud';
 import { InteriorBar } from './components/InteriorBar';
 import { CompassWidget } from './components/CompassWidget';
 import { MobileHud } from './components/MobileHud';
+import { TooltipProvider } from './components/ui/tooltip';
 
 function getInitialPropertyId(): PropertyId {
   const params = new URLSearchParams(window.location.search);
@@ -225,7 +226,7 @@ export const App: React.FC = () => {
   }, []);
 
   return (
-    <>
+    <TooltipProvider delayDuration={250}>
       <Loader visible={loaderVisible} subtitle={property.loaderSubtitle} />
 
       <SolarCanvas
@@ -288,7 +289,7 @@ export const App: React.FC = () => {
         onApplyCamera={handleApplyCamera}
         onToggleLayer={handleToggleLayer}
       />
-    </>
+    </TooltipProvider>
   );
 };
 

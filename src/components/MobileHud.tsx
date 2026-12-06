@@ -1,4 +1,21 @@
 import React, { useEffect, useState } from 'react';
+import {
+  Building2,
+  Calendar,
+  Camera,
+  DoorOpen,
+  Eye,
+  EyeOff,
+  Home,
+  Info,
+  Layers,
+  Pause,
+  Play,
+  Scale,
+  Snowflake,
+  Sun,
+  X,
+} from 'lucide-react';
 import { PROPERTY_LIST } from '../config/properties';
 import type {
   FacadeStatus,
@@ -10,6 +27,16 @@ import type {
   SpeedMultiplier,
   TelemetrySnapshot,
 } from '../types/solar';
+import { cn } from '../lib/utils';
+import { Slider } from './ui/slider';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from './ui/select';
+import { Switch } from './ui/switch';
 
 export interface MobileHudProps {
   property: PropertyConfig;
@@ -41,6 +68,14 @@ const STATUS_LABELS: Record<FacadeStatus, string> = {
   neighbor: 'Sombra Vizinho',
   self: 'Sombra Própria',
   night: 'Noite',
+};
+
+const STATUS_STYLES: Record<FacadeStatus, string> = {
+  direct: 'border-amber-400/45 bg-amber-500/18 text-amber-200',
+  partial: 'border-orange-400/40 bg-orange-500/15 text-orange-200',
+  neighbor: 'border-violet-400/35 bg-violet-500/15 text-violet-200',
+  self: 'border-slate-500/35 bg-slate-500/15 text-slate-300',
+  night: 'border-indigo-500/30 bg-indigo-950/60 text-indigo-300',
 };
 
 function dayOfYearToDateParts(doy: number): { year: number; month: number; day: number } {
@@ -130,14 +165,39 @@ export const MobileHud: React.FC<MobileHudProps> = ({
     }
   };
 
-  const getDrawerTitle = (): string => {
-    if (activeTab === 'date') return '📅 Data & Solstícios';
-    if (activeTab === 'floor') {
-      return property.mode === 'floors'
-        ? '🏢 Andares & Interior 3D'
-        : '🏡 Setores do Lote & Passeio 3D';
+  const renderDrawerTitle = (): React.ReactNode => {
+    if (activeTab === 'date') {
+      return (
+        <span className="inline-flex items-center gap-1.5">
+          <Calendar className="h-3.5 w-3.5 text-amber-400" strokeWidth={1.75} />
+          <span>Data &amp; Solstícios</span>
+        </span>
+      );
     }
-    if (activeTab === 'cam') return '📷 Câmeras & Camadas 3D';
+    if (activeTab === 'floor') {
+      return (
+        <span className="inline-flex items-center gap-1.5">
+          {property.mode === 'floors' ? (
+            <Building2 className="h-3.5 w-3.5 text-amber-400" strokeWidth={1.75} />
+          ) : (
+            <Home className="h-3.5 w-3.5 text-amber-400" strokeWidth={1.75} />
+          )}
+          <span>
+            {property.mode === 'floors'
+              ? 'Andares & Interior 3D'
+              : 'Setores do Lote & Passeio 3D'}
+          </span>
+        </span>
+      );
+    }
+    if (activeTab === 'cam') {
+      return (
+        <span className="inline-flex items-center gap-1.5">
+          <Camera className="h-3.5 w-3.5 text-amber-400" strokeWidth={1.75} />
+          <span>Câmeras &amp; Camadas 3D</span>
+        </span>
+      );
+    }
     if (activeTab === 'info') {
       const scope =
         property.mode === 'floors'
@@ -145,383 +205,604 @@ export const MobileHud: React.FC<MobileHudProps> = ({
             ? `${state.selectedFloor}º Andar`
             : 'Prédio'
           : property.zones?.find((z) => z.key === state.selectedZone)?.label ?? 'Lote';
-      return `☀️ Telemetria (${scope})`;
+      return (
+        <span className="inline-flex items-center gap-1.5">
+          <Sun className="h-3.5 w-3.5 text-amber-400" strokeWidth={1.75} />
+          <span>Telemetria ({scope})</span>
+        </span>
+      );
     }
-    return 'Controles';
+    return <span>Controles</span>;
   };
 
   return (
     <>
       {/* Mobile Top Bar */}
-      <header id="mobile-topbar" className="glass">
-        <div className="m-title-wrap">
-          <div className="m-title">{property.mobileTitle}</div>
-          <div className="m-sub">
-            <span id="m-date-short">{dateShort}</span> •{' '}
+      <header
+        id="mobile-topbar"
+        className="mobile-hud-only glass-panel fixed top-2 left-2 right-2 z-22 rounded-xl px-2.5 py-2 items-center justify-between gap-2 transition-opacity duration-200"
+      >
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-xs font-semibold text-slate-100 leading-tight">
+            {property.mobileTitle}
+          </div>
+          <div className="truncate text-[10px] font-mono text-slate-400 leading-tight mt-0.5">
+            <span id="m-date-short">{dateShort}</span>
+            {' • '}
             <span id="m-az-el">
               Az {Math.round(sunPos.azimuth)}° El {Math.round(sunPos.elevation)}°
             </span>
           </div>
         </div>
-        <select
-          className="m-loc-select"
-          aria-label="Selecionar local"
-          value={property.id}
-          onChange={(e) => onChangeProperty(e.target.value as PropertyId)}
-        >
-          {PROPERTY_LIST.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.mobileTitle}
-            </option>
-          ))}
-        </select>
-        <div className="m-sun-pill" id="m-time-pill">
-          {timeText}
-        </div>
-        <button
-          type="button"
-          id="m-hud-toggle"
-          className="m-hud-btn"
-          title="Ocultar controles (tela limpa)"
-          aria-label="Ocultar controles"
-          onClick={() => {
-            setHudHidden(true);
-            onSetActiveTab(null);
-          }}
-        >
-          👁️
-        </button>
-      </header>
 
-      <button
-        type="button"
-        id="m-hud-restore"
-        className="glass"
-        title="Mostrar controles"
-        onClick={() => setHudHidden(false)}
-      >
-        👁️ Controles
-      </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <Select
+            value={property.id}
+            onValueChange={(val) => onChangeProperty(val as PropertyId)}
+          >
+            <SelectTrigger
+              aria-label="Selecionar local"
+              className="h-7 w-auto max-w-[110px] rounded-lg px-2 py-1 text-[11px] font-medium"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent align="end">
+              {PROPERTY_LIST.map((item) => (
+                <SelectItem key={item.id} value={item.id}>
+                  {item.mobileTitle}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
-      {/* Mobile Expandable Drawer */}
-      <div id="mobile-drawer" className={`glass${activeTab ? ' open' : ''}`}>
-        <div className="m-drawer-header">
-          <span id="m-drawer-title">{getDrawerTitle()}</span>
+          <div
+            id="m-time-pill"
+            className="rounded-lg border border-amber-400/35 bg-amber-500/15 px-2 py-1 font-mono text-[11px] font-semibold tabular-nums text-amber-200 leading-none"
+          >
+            {timeText}
+          </div>
+
           <button
             type="button"
-            id="m-drawer-close"
-            className="icon-btn"
-            style={{ width: 26, height: 26 }}
-            aria-label="Fechar painel"
-            onClick={() => onSetActiveTab(null)}
+            id="m-hud-toggle"
+            title="Ocultar controles (tela limpa)"
+            aria-label="Ocultar controles"
+            onClick={() => {
+              setHudHidden(true);
+              onSetActiveTab(null);
+            }}
+            className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.05] text-slate-300 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
           >
-            ✕
+            <EyeOff className="h-3.5 w-3.5" strokeWidth={1.75} />
           </button>
         </div>
+      </header>
 
-        <div className="m-drawer-content" id="m-drawer-content">
-          {activeTab === 'date' && (
-            <>
-              <div className="control-row">
-                <span id="m-doy-lbl" style={{ fontWeight: 600 }}>
-                  {dateShort} (Dia {state.dayOfYear}/365)
-                </span>
-                <input
-                  type="date"
-                  id="m-date-input"
-                  value={dateInputVal}
-                  onChange={handleDateChange}
+      {/* Restore HUD Floating Button */}
+      {hudHidden && (
+        <button
+          type="button"
+          id="m-hud-restore"
+          title="Mostrar controles"
+          onClick={() => setHudHidden(false)}
+          className="mobile-hud-only glass-panel fixed top-2 right-2 z-30 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-slate-100 transition-all hover:border-amber-400/40 active:scale-95 cursor-pointer"
+        >
+          <Eye className="h-3.5 w-3.5 text-amber-400" strokeWidth={1.75} />
+          <span>HUD</span>
+        </button>
+      )}
+
+      {/* Mobile Expandable Bottom Sheet Drawer */}
+      {activeTab !== null && (
+        <div
+          id="mobile-drawer"
+          className="mobile-hud-only glass-panel fixed left-2 right-2 bottom-[106px] z-23 flex-col rounded-2xl max-h-[56vh] overflow-hidden transition-all duration-200"
+        >
+          <div className="flex items-center justify-between border-b border-white/10 px-3 py-2.5 shrink-0">
+            <span
+              id="m-drawer-title"
+              className="text-xs font-semibold text-slate-100 truncate"
+            >
+              {renderDrawerTitle()}
+            </span>
+            <button
+              type="button"
+              id="m-drawer-close"
+              aria-label="Fechar painel"
+              onClick={() => onSetActiveTab(null)}
+              className="flex h-6 w-6 items-center justify-center rounded-lg border border-white/10 bg-white/[0.05] text-slate-300 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </button>
+          </div>
+
+          <div
+            id="m-drawer-content"
+            className="hud-scroll flex flex-col gap-3 overflow-y-auto p-3 min-w-0"
+          >
+            {activeTab === 'date' && (
+              <>
+                <div className="flex items-center justify-between gap-2 min-w-0">
+                  <span
+                    id="m-doy-lbl"
+                    className="font-mono text-xs font-semibold text-slate-100 truncate"
+                  >
+                    {dateShort}{' '}
+                    <span className="text-slate-400 font-normal">
+                      (Dia {state.dayOfYear}/365)
+                    </span>
+                  </span>
+                  <input
+                    type="date"
+                    id="m-date-input"
+                    value={dateInputVal}
+                    onChange={handleDateChange}
+                    className="rounded-lg border border-white/12 bg-white/[0.06] px-2 py-1 font-mono text-[11px] text-slate-100 outline-none focus:border-amber-400/50"
+                  />
+                </div>
+
+                <Slider
+                  id="m-day-slider"
+                  min={1}
+                  max={365}
+                  step={1}
+                  value={[state.dayOfYear]}
+                  onValueChange={([val]) => {
+                    if (typeof val === 'number') onSetDayOfYear(val);
+                  }}
                 />
-              </div>
-              <input
-                type="range"
-                id="m-day-slider"
-                min={1}
-                max={365}
-                value={state.dayOfYear}
-                onChange={(e) => onSetDayOfYear(Number(e.target.value))}
-              />
-              <div className="btn-grid-2">
-                <button
-                  type="button"
-                  className={`pill-btn${state.dayOfYear === 355 ? ' active' : ''}`}
-                  onClick={() => onSetDayOfYear(355)}
-                >
-                  ☀️ Verão (21/Dez)
-                </button>
-                <button
-                  type="button"
-                  className={`pill-btn${state.dayOfYear === 79 ? ' active' : ''}`}
-                  onClick={() => onSetDayOfYear(79)}
-                >
-                  ⚖️ Equinócio (20/Mar)
-                </button>
-                <button
-                  type="button"
-                  className={`pill-btn${state.dayOfYear === 172 ? ' active' : ''}`}
-                  onClick={() => onSetDayOfYear(172)}
-                >
-                  ❄️ Inverno (21/Jun)
-                </button>
-                <button
-                  type="button"
-                  className="pill-btn"
-                  onClick={() => onSetDayOfYear(getTodayDayOfYear())}
-                >
-                  📅 Hoje
-                </button>
-              </div>
-            </>
-          )}
 
-          {activeTab === 'floor' && property.mode === 'floors' && (
-            <>
-              <button
-                type="button"
-                id="m-enter-floor-btn"
-                className={`cta-btn${state.interiorMode ? ' inside-active' : ''}`}
-                onClick={() => {
-                  onToggleInterior();
-                  onSetActiveTab(null);
-                }}
-              >
-                {state.interiorMode
-                  ? `✕ ${property.interiorExitLabel} (${state.selectedFloor}º Andar)`
-                  : `🏠 ${property.interiorCtaLabel} — ${targetFloor}º Andar`}
-              </button>
-              <div className="floor-grid" id="mobile-floor-grid">
-                <button
-                  type="button"
-                  className={`floor-btn full-span${state.selectedFloor === 0 ? ' active' : ''}`}
-                  onClick={() => onSelectFloor(0)}
-                >
-                  Prédio Inteiro
-                </button>
-                {Array.from({ length: numFloors }, (_, idx) => idx + 1).map((floor) => (
+                <div className="grid grid-cols-2 gap-1.5">
                   <button
                     type="button"
-                    key={floor}
-                    className={`floor-btn${state.selectedFloor === floor ? ' active' : ''}`}
-                    onClick={() => onSelectFloor(floor)}
+                    onClick={() => onSetDayOfYear(355)}
+                    className={cn(
+                      'inline-flex items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-[11px] font-medium transition-all cursor-pointer',
+                      state.dayOfYear === 355
+                        ? 'border-amber-400/50 bg-amber-500/18 text-amber-100'
+                        : 'border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]'
+                    )}
                   >
-                    {floor}º
+                    <Sun className="h-3.5 w-3.5 text-amber-400 shrink-0" strokeWidth={1.75} />
+                    <span className="truncate">Verão (21/Dez)</span>
                   </button>
-                ))}
-              </div>
-            </>
-          )}
-
-          {activeTab === 'floor' && property.mode === 'zones' && (
-            <>
-              <button
-                type="button"
-                id="m-enter-walk-btn"
-                className={`cta-btn${state.interiorMode ? ' inside-active' : ''}`}
-                onClick={() => {
-                  onToggleInterior();
-                  onSetActiveTab(null);
-                }}
-              >
-                {state.interiorMode
-                  ? `✕ ${property.interiorExitLabel}`
-                  : `🏠 ${property.interiorCtaLabel}`}
-              </button>
-              <div className="zone-grid" id="mobile-zone-grid">
-                {(property.zones ?? []).map((zone) => (
                   <button
                     type="button"
-                    key={zone.key}
-                    className={`floor-btn${zone.key === 'all' ? ' full-span' : ''}${state.selectedZone === zone.key ? ' active' : ''}`}
-                    onClick={() => onSelectZone(zone.key)}
+                    onClick={() => onSetDayOfYear(79)}
+                    className={cn(
+                      'inline-flex items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-[11px] font-medium transition-all cursor-pointer',
+                      state.dayOfYear === 79
+                        ? 'border-amber-400/50 bg-amber-500/18 text-amber-100'
+                        : 'border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]'
+                    )}
                   >
-                    {zone.label}
+                    <Scale className="h-3.5 w-3.5 text-sky-400 shrink-0" strokeWidth={1.75} />
+                    <span className="truncate">Equinócio (20/Mar)</span>
                   </button>
-                ))}
-              </div>
-            </>
-          )}
-
-          {activeTab === 'cam' && (
-            <>
-              <div className="btn-grid-2">
-                {property.cameraPresets.map((preset) => (
                   <button
                     type="button"
-                    key={preset.key}
-                    className={`pill-btn${!state.interiorMode && state.activeCamPreset === preset.key ? ' active' : ''}`}
-                    onClick={() => {
-                      onApplyCamera(preset.key);
-                      onSetActiveTab(null);
-                    }}
+                    onClick={() => onSetDayOfYear(172)}
+                    className={cn(
+                      'inline-flex items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-[11px] font-medium transition-all cursor-pointer',
+                      state.dayOfYear === 172
+                        ? 'border-amber-400/50 bg-amber-500/18 text-amber-100'
+                        : 'border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]'
+                    )}
                   >
-                    {preset.label}
+                    <Snowflake className="h-3.5 w-3.5 text-indigo-400 shrink-0" strokeWidth={1.75} />
+                    <span className="truncate">Inverno (21/Jun)</span>
                   </button>
-                ))}
-              </div>
-              <div className="toggle-list">
-                <label className="toggle-item">
-                  <span>Trajetória Solar 3D</span>
-                  <input
-                    type="checkbox"
-                    checked={state.showSolarPath}
-                    onChange={(e) => onToggleLayer('showSolarPath', e.target.checked)}
-                  />
-                  <span className="switch" />
-                </label>
-                <label className="toggle-item">
-                  <span>{property.mode === 'floors' ? 'Prédios Vizinhos' : 'Casas Vizinhas'}</span>
-                  <input
-                    type="checkbox"
-                    checked={state.showNeighbors}
-                    onChange={(e) => onToggleLayer('showNeighbors', e.target.checked)}
-                  />
-                  <span className="switch" />
-                </label>
-                <label className="toggle-item">
-                  <span>Nomes das Ruas</span>
-                  <input
-                    type="checkbox"
-                    checked={state.showStreets}
-                    onChange={(e) => onToggleLayer('showStreets', e.target.checked)}
-                  />
-                  <span className="switch" />
-                </label>
-                <label className="toggle-item">
-                  <span>{property.fourthLayerLabel}</span>
-                  <input
-                    type="checkbox"
-                    checked={state[property.fourthLayerKey]}
-                    onChange={(e) => onToggleLayer(property.fourthLayerKey, e.target.checked)}
-                  />
-                  <span className="switch" />
-                </label>
-              </div>
-            </>
-          )}
+                  <button
+                    type="button"
+                    onClick={() => onSetDayOfYear(getTodayDayOfYear())}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-2 text-[11px] font-medium text-slate-300 transition-all hover:bg-white/[0.08] cursor-pointer"
+                  >
+                    <Calendar className="h-3.5 w-3.5 text-emerald-400 shrink-0" strokeWidth={1.75} />
+                    <span className="truncate">Hoje</span>
+                  </button>
+                </div>
+              </>
+            )}
 
-          {activeTab === 'info' && (
-            <>
-              <div className="metrics-grid">
-                <div className="metric-box">
-                  <div className="metric-label">Azimute</div>
-                  <div className="metric-val">{sunPos.azimuth.toFixed(1)}°</div>
-                </div>
-                <div className="metric-box">
-                  <div className="metric-label">Elevação</div>
-                  <div className="metric-val">{sunPos.elevation.toFixed(1)}°</div>
-                </div>
-                <div className="metric-box">
-                  <div className="metric-label">Nascer do Sol</div>
-                  <div className="metric-val">{formatMinutes(sunriseSunset.sunriseMin)}</div>
-                </div>
-                <div className="metric-box">
-                  <div className="metric-label">Pôr do Sol</div>
-                  <div className="metric-val">{formatMinutes(sunriseSunset.sunsetMin)}</div>
-                </div>
-              </div>
+            {activeTab === 'floor' && property.mode === 'floors' && (
+              <>
+                <button
+                  type="button"
+                  id="m-enter-floor-btn"
+                  onClick={() => {
+                    onToggleInterior();
+                    onSetActiveTab(null);
+                  }}
+                  className={cn(
+                    'flex w-full items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-all cursor-pointer',
+                    state.interiorMode
+                      ? 'border-rose-400/45 bg-rose-500/18 text-rose-100 hover:bg-rose-500/25'
+                      : 'border-amber-400/45 bg-gradient-to-r from-amber-500/25 to-orange-500/20 text-amber-100 shadow-[0_0_16px_rgba(245,158,11,0.18)] hover:from-amber-500/35 hover:to-orange-500/30'
+                  )}
+                >
+                  {state.interiorMode ? (
+                    <>
+                      <X className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                      <span className="truncate">
+                        {property.interiorExitLabel} ({state.selectedFloor}º Andar)
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <DoorOpen className="h-4 w-4 shrink-0 text-amber-300" strokeWidth={1.75} />
+                      <span className="truncate">
+                        {property.interiorCtaLabel} — {targetFloor}º Andar
+                      </span>
+                    </>
+                  )}
+                </button>
 
-              <div className="facade-list">
-                {property.facades.map((facade) => {
-                  const status: FacadeStatus = facadeDiag[facade.key]?.status ?? 'self';
-                  return (
-                    <div className="facade-card" key={facade.key}>
-                      <div className="facade-head">
-                        <span>{facade.key}</span>
-                        <span className="facade-dir" title={facade.sublabel}>
-                          {facade.sublabel}
+                <div id="mobile-floor-grid" className="grid grid-cols-4 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onSelectFloor(0)}
+                    className={cn(
+                      'col-span-4 rounded-xl border px-2.5 py-2 text-xs font-medium transition-all cursor-pointer',
+                      state.selectedFloor === 0
+                        ? 'border-amber-400/50 bg-amber-500/18 text-amber-100'
+                        : 'border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]'
+                    )}
+                  >
+                    Prédio Inteiro
+                  </button>
+                  {Array.from({ length: numFloors }, (_, idx) => idx + 1).map((floor) => (
+                    <button
+                      type="button"
+                      key={floor}
+                      onClick={() => onSelectFloor(floor)}
+                      className={cn(
+                        'rounded-xl border py-2 font-mono text-xs font-medium transition-all cursor-pointer',
+                        state.selectedFloor === floor
+                          ? 'border-amber-400/50 bg-amber-500/18 text-amber-100'
+                          : 'border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]'
+                      )}
+                    >
+                      {floor}º
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {activeTab === 'floor' && property.mode === 'zones' && (
+              <>
+                <button
+                  type="button"
+                  id="m-enter-walk-btn"
+                  onClick={() => {
+                    onToggleInterior();
+                    onSetActiveTab(null);
+                  }}
+                  className={cn(
+                    'flex w-full items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-all cursor-pointer',
+                    state.interiorMode
+                      ? 'border-rose-400/45 bg-rose-500/18 text-rose-100 hover:bg-rose-500/25'
+                      : 'border-amber-400/45 bg-gradient-to-r from-amber-500/25 to-orange-500/20 text-amber-100 shadow-[0_0_16px_rgba(245,158,11,0.18)]'
+                  )}
+                >
+                  {state.interiorMode ? (
+                    <>
+                      <X className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                      <span className="truncate">{property.interiorExitLabel}</span>
+                    </>
+                  ) : (
+                    <>
+                      <DoorOpen className="h-4 w-4 shrink-0 text-amber-300" strokeWidth={1.75} />
+                      <span className="truncate">{property.interiorCtaLabel}</span>
+                    </>
+                  )}
+                </button>
+
+                <div id="mobile-zone-grid" className="grid grid-cols-2 gap-1.5">
+                  {(property.zones ?? []).map((zone) => (
+                    <button
+                      type="button"
+                      key={zone.key}
+                      onClick={() => onSelectZone(zone.key)}
+                      className={cn(
+                        'rounded-xl border px-2.5 py-2 text-xs font-medium transition-all cursor-pointer truncate',
+                        zone.key === 'all' && 'col-span-2',
+                        state.selectedZone === zone.key
+                          ? 'border-amber-400/50 bg-amber-500/18 text-amber-100'
+                          : 'border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]'
+                      )}
+                    >
+                      {zone.label}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {activeTab === 'cam' && (
+              <>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {property.cameraPresets.map((preset) => {
+                    const isActive = !state.interiorMode && state.activeCamPreset === preset.key;
+                    return (
+                      <button
+                        type="button"
+                        key={preset.key}
+                        onClick={() => {
+                          onApplyCamera(preset.key);
+                          onSetActiveTab(null);
+                        }}
+                        className={cn(
+                          'rounded-xl border px-2.5 py-2 text-[11px] font-medium transition-all cursor-pointer truncate',
+                          isActive
+                            ? 'border-amber-400/50 bg-amber-500/18 text-amber-100'
+                            : 'border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]'
+                        )}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-col gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-2.5">
+                  <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    <Layers className="h-3 w-3 text-amber-400/80" strokeWidth={1.75} />
+                    <span>Camadas 3D</span>
+                  </div>
+
+                  <label className="flex items-center justify-between gap-2 text-xs text-slate-200 cursor-pointer">
+                    <span className="truncate">Trajetória Solar 3D</span>
+                    <Switch
+                      checked={state.showSolarPath}
+                      onCheckedChange={(checked) => onToggleLayer('showSolarPath', checked)}
+                    />
+                  </label>
+
+                  <label className="flex items-center justify-between gap-2 text-xs text-slate-200 cursor-pointer">
+                    <span className="truncate">
+                      {property.mode === 'floors' ? 'Prédios Vizinhos' : 'Casas Vizinhas'}
+                    </span>
+                    <Switch
+                      checked={state.showNeighbors}
+                      onCheckedChange={(checked) => onToggleLayer('showNeighbors', checked)}
+                    />
+                  </label>
+
+                  <label className="flex items-center justify-between gap-2 text-xs text-slate-200 cursor-pointer">
+                    <span className="truncate">Nomes das Ruas</span>
+                    <Switch
+                      checked={state.showStreets}
+                      onCheckedChange={(checked) => onToggleLayer('showStreets', checked)}
+                    />
+                  </label>
+
+                  <label className="flex items-center justify-between gap-2 text-xs text-slate-200 cursor-pointer">
+                    <span className="truncate">{property.fourthLayerLabel}</span>
+                    <Switch
+                      checked={state[property.fourthLayerKey]}
+                      onCheckedChange={(checked) =>
+                        onToggleLayer(property.fourthLayerKey, checked)
+                      }
+                    />
+                  </label>
+                </div>
+              </>
+            )}
+
+            {activeTab === 'info' && (
+              <>
+                {/* Solar telemetry metrics grid */}
+                <div className="grid grid-cols-2 gap-2 min-w-0">
+                  <div className="min-w-0 rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-2">
+                    <div className="text-[10px] uppercase tracking-wider text-slate-400 truncate">
+                      Azimute
+                    </div>
+                    <div className="font-mono text-sm font-semibold text-slate-100 tabular-nums mt-0.5">
+                      {sunPos.azimuth.toFixed(1)}°
+                    </div>
+                  </div>
+                  <div className="min-w-0 rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-2">
+                    <div className="text-[10px] uppercase tracking-wider text-slate-400 truncate">
+                      Elevação
+                    </div>
+                    <div className="font-mono text-sm font-semibold text-slate-100 tabular-nums mt-0.5">
+                      {sunPos.elevation.toFixed(1)}°
+                    </div>
+                  </div>
+                  <div className="min-w-0 rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-2">
+                    <div className="text-[10px] uppercase tracking-wider text-slate-400 truncate">
+                      Nascer do Sol
+                    </div>
+                    <div className="font-mono text-sm font-semibold text-amber-200 tabular-nums mt-0.5">
+                      {formatMinutes(sunriseSunset.sunriseMin)}
+                    </div>
+                  </div>
+                  <div className="min-w-0 rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-2">
+                    <div className="text-[10px] uppercase tracking-wider text-slate-400 truncate">
+                      Pôr do Sol
+                    </div>
+                    <div className="font-mono text-sm font-semibold text-orange-200 tabular-nums mt-0.5">
+                      {formatMinutes(sunriseSunset.sunsetMin)}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Facade diagnostic list */}
+                <div className="flex flex-col gap-1.5 min-w-0">
+                  {property.facades.map((facade) => {
+                    const status: FacadeStatus = facadeDiag[facade.key]?.status ?? 'self';
+                    return (
+                      <div
+                        key={facade.key}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-2 min-w-0"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-semibold text-slate-100 truncate">
+                            {facade.key}
+                          </div>
+                          <div
+                            className="text-[10px] text-slate-400 truncate"
+                            title={facade.sublabel}
+                          >
+                            {facade.sublabel}
+                          </div>
+                        </div>
+                        <span
+                          className={cn(
+                            'shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap',
+                            STATUS_STYLES[status]
+                          )}
+                        >
+                          {STATUS_LABELS[status]}
                         </span>
                       </div>
-                      <span className={`status-chip st-${status}`}>
-                        {STATUS_LABELS[status]}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
 
-              <div className="arc-legend">
-                <span className="legend-item">
-                  <span className="legend-line" style={{ background: '#fbbf24' }} />
-                  Dia atual
-                </span>
-                <span className="legend-item">
-                  <span className="legend-line" style={{ background: '#f97316' }} />
-                  Verão
-                </span>
-                <span className="legend-item">
-                  <span className="legend-line" style={{ background: '#38bdf8' }} />
-                  Equinócio
-                </span>
-                <span className="legend-item">
-                  <span className="legend-line" style={{ background: '#818cf8' }} />
-                  Inverno
-                </span>
-              </div>
-            </>
-          )}
+                {/* Solar arc legend */}
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.07] bg-white/[0.02] px-2.5 py-1.5 text-[10px] text-slate-300">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-1.5 w-3 rounded-full bg-[#fbbf24]" />
+                    Dia atual
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-1.5 w-3 rounded-full bg-[#f97316]" />
+                    Verão
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-1.5 w-3 rounded-full bg-[#38bdf8]" />
+                    Equinócio
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-1.5 w-3 rounded-full bg-[#818cf8]" />
+                    Inverno
+                  </span>
+                </div>
+              </>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Mobile Bottom Dock */}
-      <div id="mobile-bottom-dock" className="glass">
-        <div className="m-time-row">
+      <div
+        id="mobile-bottom-dock"
+        className="mobile-hud-only glass-panel fixed bottom-2 left-2 right-2 z-22 rounded-2xl p-2 flex-col gap-2 transition-opacity duration-200"
+      >
+        {/* Playback + Solar Time Slider Row */}
+        <div className="flex items-center gap-2">
           <button
             type="button"
             id="m-play-btn"
-            className={`m-play-btn${state.playing ? ' playing' : ''}`}
-            title="Play/Pause"
+            title={state.playing ? 'Pausar simulação' : 'Iniciar simulação'}
+            aria-label={state.playing ? 'Pausar simulação' : 'Iniciar simulação'}
             onClick={onTogglePlay}
+            className={cn(
+              'flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border transition-all cursor-pointer',
+              state.playing
+                ? 'border-amber-400/55 bg-amber-500/22 text-amber-200 shadow-[0_0_12px_rgba(245,158,11,0.28)]'
+                : 'border-white/12 bg-white/[0.06] text-slate-100 hover:bg-white/12'
+            )}
           >
-            {state.playing ? '⏸' : '▶'}
+            {state.playing ? (
+              <Pause className="h-3.5 w-3.5 fill-current" strokeWidth={1.75} />
+            ) : (
+              <Play className="h-3.5 w-3.5 fill-current translate-x-[0.5px]" strokeWidth={1.75} />
+            )}
           </button>
-          <input
-            type="range"
+
+          <Slider
             id="m-time-slider"
+            variant="solar"
             min={0}
             max={1439}
             step={1}
-            value={Math.round(state.minutes)}
-            style={{ flex: 1 }}
-            onChange={(e) => onSetMinutes(Number(e.target.value))}
+            value={[Math.round(state.minutes)]}
+            onValueChange={([val]) => {
+              if (typeof val === 'number') onSetMinutes(val);
+            }}
+            className="flex-1"
+            aria-label="Horário do dia"
           />
+
           <button
             type="button"
             id="m-speed-btn"
-            className="speed-btn active"
-            style={{ minWidth: 34 }}
+            title="Velocidade da simulação"
             onClick={handleCycleSpeed}
+            className="h-8 min-w-[38px] shrink-0 rounded-xl border border-amber-400/35 bg-amber-500/14 px-2 font-mono text-[11px] font-semibold text-amber-200 transition-colors hover:bg-amber-500/22 cursor-pointer"
           >
             {state.speed}×
           </button>
         </div>
-        <div className="m-nav-tabs">
+
+        {/* 4 Navigation Tabs */}
+        <div className="grid grid-cols-4 gap-1">
           <button
             type="button"
-            className={`m-tab-btn${activeTab === 'date' ? ' active' : ''}`}
             onClick={() => handleToggleTab('date')}
+            className={cn(
+              'flex flex-col items-center justify-center gap-0.5 rounded-xl border py-1.5 text-[10px] font-medium transition-all cursor-pointer',
+              activeTab === 'date'
+                ? 'border-amber-400/45 bg-amber-500/18 text-amber-100'
+                : 'border-transparent bg-white/[0.03] text-slate-300 hover:bg-white/[0.07]'
+            )}
           >
-            📅 Data
+            <Calendar className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <span>Data</span>
           </button>
+
           <button
             type="button"
-            className={`m-tab-btn${activeTab === 'floor' ? ' active' : ''}`}
             onClick={() => handleToggleTab('floor')}
+            className={cn(
+              'flex flex-col items-center justify-center gap-0.5 rounded-xl border py-1.5 text-[10px] font-medium transition-all cursor-pointer',
+              activeTab === 'floor'
+                ? 'border-amber-400/45 bg-amber-500/18 text-amber-100'
+                : 'border-transparent bg-white/[0.03] text-slate-300 hover:bg-white/[0.07]'
+            )}
           >
-            {property.mode === 'floors' ? '🏢 Andar' : '🏡 Setor'}
+            {property.mode === 'floors' ? (
+              <>
+                <Building2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                <span>Andar</span>
+              </>
+            ) : (
+              <>
+                <Home className="h-3.5 w-3.5" strokeWidth={1.75} />
+                <span>Setor</span>
+              </>
+            )}
           </button>
+
           <button
             type="button"
-            className={`m-tab-btn${activeTab === 'cam' ? ' active' : ''}`}
             onClick={() => handleToggleTab('cam')}
+            className={cn(
+              'flex flex-col items-center justify-center gap-0.5 rounded-xl border py-1.5 text-[10px] font-medium transition-all cursor-pointer',
+              activeTab === 'cam'
+                ? 'border-amber-400/45 bg-amber-500/18 text-amber-100'
+                : 'border-transparent bg-white/[0.03] text-slate-300 hover:bg-white/[0.07]'
+            )}
           >
-            📷 Vistas
+            <Camera className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <span>Câmera</span>
           </button>
+
           <button
             type="button"
-            className={`m-tab-btn${activeTab === 'info' ? ' active' : ''}`}
             onClick={() => handleToggleTab('info')}
+            className={cn(
+              'flex flex-col items-center justify-center gap-0.5 rounded-xl border py-1.5 text-[10px] font-medium transition-all cursor-pointer',
+              activeTab === 'info'
+                ? 'border-amber-400/45 bg-amber-500/18 text-amber-100'
+                : 'border-transparent bg-white/[0.03] text-slate-300 hover:bg-white/[0.07]'
+            )}
           >
-            ☀️ Sol
+            <Info className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <span>Solar</span>
           </button>
         </div>
       </div>

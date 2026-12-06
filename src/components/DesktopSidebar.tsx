@@ -1,5 +1,34 @@
 import React from 'react';
+import {
+  Box,
+  Building2,
+  Calendar,
+  Camera,
+  Clock,
+  DoorOpen,
+  Grid3x3,
+  Home,
+  Layers,
+  LogOut,
+  Pause,
+  Play,
+  Scale,
+  SlidersHorizontal,
+  Snowflake,
+  Sun,
+  X,
+} from 'lucide-react';
 import { PROPERTY_LIST } from '../config/properties';
+import { cn } from '../lib/utils';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from './ui/select';
+import { Slider } from './ui/slider';
+import { Switch } from './ui/switch';
 import type {
   LayerState,
   PropertyConfig,
@@ -104,161 +133,283 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
       <button
         type="button"
         id="btn-open-sidebar"
-        className={`glass${collapsed ? ' visible' : ''}`}
         title="Abrir painel de controles"
         onClick={() => onToggleCollapsed(false)}
+        className={cn(
+          'desktop-hud glass-panel fixed top-3.5 left-3.5 z-20 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-100',
+          'transition-all duration-200 hover:border-white/20 hover:bg-white/[0.08] cursor-pointer',
+          collapsed
+            ? 'translate-x-0 opacity-100'
+            : '-translate-x-4 opacity-0 pointer-events-none'
+        )}
       >
-        <span>☰</span> Controles
+        <SlidersHorizontal className="h-3.5 w-3.5 text-amber-400" strokeWidth={1.75} />
+        <span>Controles</span>
       </button>
 
-      <aside id="sidebar" className={`glass${collapsed ? ' collapsed' : ''}`}>
-        <div className="sidebar-header">
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="brand-title">
-              <span className="brand-dot" />
-              {property.title}
+      <aside
+        id="sidebar"
+        className={cn(
+          'desktop-hud glass-panel fixed top-3.5 left-3.5 bottom-3.5 w-[316px] rounded-2xl z-20 flex-col overflow-hidden transition-all duration-300',
+          collapsed
+            ? '-translate-x-[340px] opacity-0 pointer-events-none'
+            : 'translate-x-0 opacity-100'
+        )}
+      >
+        {/* Header */}
+        <div className="shrink-0 border-b border-white/[0.08] px-4 pt-3.5 pb-3.5">
+          <div className="flex items-start justify-between gap-2.5">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-500/15 text-amber-400 shadow-[0_0_16px_rgba(245,158,11,0.18)]">
+                <Sun className="h-4 w-4" strokeWidth={1.75} />
+              </div>
+              <div className="min-w-0">
+                <h1 className="truncate text-[13.5px] font-semibold tracking-tight text-slate-50 leading-tight">
+                  {property.title}
+                </h1>
+                <p className="mt-0.5 truncate text-[11px] text-slate-400">
+                  {property.subtitle}
+                </p>
+              </div>
             </div>
-            <div className="brand-sub">{property.subtitle}</div>
-            <select
-              className="loc-select"
-              aria-label="Selecionar local"
-              value={property.id}
-              onChange={(e) => onChangeProperty(e.target.value as PropertyId)}
+
+            <button
+              type="button"
+              id="btn-close-sidebar"
+              title="Recolher painel"
+              aria-label="Recolher painel"
+              onClick={() => onToggleCollapsed(true)}
+              className="shrink-0 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-white/[0.08] hover:text-slate-100 cursor-pointer"
             >
-              {PROPERTY_LIST.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.selectLabel}
-                </option>
-              ))}
-            </select>
+              <X className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </button>
           </div>
-          <button
-            type="button"
-            id="btn-close-sidebar"
-            className="icon-btn"
-            title="Recolher painel"
-            onClick={() => onToggleCollapsed(true)}
-          >
-            ✕
-          </button>
+
+          <div className="mt-3">
+            <Select
+              value={property.id}
+              onValueChange={(value) => onChangeProperty(value as PropertyId)}
+            >
+              <SelectTrigger
+                data-testid="location-select"
+                aria-label="Selecionar local"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PROPERTY_LIST.map((item) => {
+                  const Icon = item.id === 'maripa' ? Building2 : Home;
+                  return (
+                    <SelectItem key={item.id} value={item.id}>
+                      <span className="inline-flex items-center gap-2">
+                        <Icon
+                          className="h-3.5 w-3.5 shrink-0 text-amber-400/90"
+                          strokeWidth={1.75}
+                        />
+                        <span className="truncate">{item.selectLabel}</span>
+                      </span>
+                    </SelectItem>
+                  );
+                })}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
 
-        <div className="sidebar-body">
-          {/* Data & Solstícios */}
-          <div className="section">
-            <div className="section-title">
-              <span>Data do Estudo</span>
+        {/* Scrollable Body */}
+        <div className="hud-scroll flex-1 space-y-4 overflow-y-auto px-4 py-3.5">
+          {/* Data do Estudo */}
+          <section className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+                <Calendar className="h-3 w-3 text-slate-400" strokeWidth={1.75} />
+                Data do Estudo
+              </span>
               <span
                 id="doy-label"
-                style={{ color: '#fff', fontVariantNumeric: 'tabular-nums' }}
+                className="font-mono text-[11px] font-medium tabular-nums text-slate-200"
               >
                 {dateShort} (Dia {state.dayOfYear})
               </span>
             </div>
-            <div className="control-row">
-              <input
-                type="date"
-                id="date-input"
-                style={{ flex: 1 }}
-                value={dateInputValue}
-                onChange={handleDateChange}
-              />
-            </div>
+
             <input
-              type="range"
+              type="date"
+              id="date-input"
+              value={dateInputValue}
+              onChange={handleDateChange}
+              className="w-full rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 font-mono text-xs text-slate-100 transition-colors hover:border-white/20 focus:border-amber-400/50 focus:outline-none focus:ring-1 focus:ring-amber-400/40"
+            />
+
+            <Slider
               id="day-slider"
+              aria-label="Dia do ano"
               min={1}
               max={365}
-              value={state.dayOfYear}
-              onChange={(e) => onSetDayOfYear(Number(e.target.value))}
+              step={1}
+              value={[state.dayOfYear]}
+              onValueChange={([val]) => {
+                if (val !== undefined) onSetDayOfYear(val);
+              }}
             />
-            <div className="btn-grid-2">
+
+            <div className="grid grid-cols-2 gap-1.5">
               <button
                 type="button"
-                className={`pill-btn${state.dayOfYear === 355 ? ' active' : ''}`}
                 onClick={() => onSetDayOfYear(355)}
+                className={cn(
+                  'inline-flex items-center justify-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] font-medium transition-all cursor-pointer',
+                  state.dayOfYear === 355
+                    ? 'border-amber-400/45 bg-amber-500/15 text-amber-200'
+                    : 'border-white/[0.08] bg-white/[0.03] text-slate-300 hover:border-white/15 hover:bg-white/[0.07] hover:text-slate-100'
+                )}
               >
-                ☀️ Verão (21/Dez)
+                <Sun className="h-3 w-3 shrink-0 text-amber-400" strokeWidth={1.75} />
+                <span className="truncate">Verão (21/Dez)</span>
               </button>
+
               <button
                 type="button"
-                className={`pill-btn${state.dayOfYear === 79 ? ' active' : ''}`}
                 onClick={() => onSetDayOfYear(79)}
+                className={cn(
+                  'inline-flex items-center justify-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] font-medium transition-all cursor-pointer',
+                  state.dayOfYear === 79
+                    ? 'border-amber-400/45 bg-amber-500/15 text-amber-200'
+                    : 'border-white/[0.08] bg-white/[0.03] text-slate-300 hover:border-white/15 hover:bg-white/[0.07] hover:text-slate-100'
+                )}
               >
-                ⚖️ Equinócio (20/Mar)
+                <Scale className="h-3 w-3 shrink-0 text-sky-400" strokeWidth={1.75} />
+                <span className="truncate">Equinócio (20/Mar)</span>
               </button>
+
               <button
                 type="button"
-                className={`pill-btn${state.dayOfYear === 172 ? ' active' : ''}`}
                 onClick={() => onSetDayOfYear(172)}
+                className={cn(
+                  'inline-flex items-center justify-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] font-medium transition-all cursor-pointer',
+                  state.dayOfYear === 172
+                    ? 'border-amber-400/45 bg-amber-500/15 text-amber-200'
+                    : 'border-white/[0.08] bg-white/[0.03] text-slate-300 hover:border-white/15 hover:bg-white/[0.07] hover:text-slate-100'
+                )}
               >
-                ❄️ Inverno (21/Jun)
+                <Snowflake className="h-3 w-3 shrink-0 text-indigo-300" strokeWidth={1.75} />
+                <span className="truncate">Inverno (21/Jun)</span>
               </button>
+
               <button
                 type="button"
-                className="pill-btn"
                 onClick={() => onSetDayOfYear(getTodayDayOfYear())}
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2 py-1.5 text-[11px] font-medium text-slate-300 transition-all hover:border-white/15 hover:bg-white/[0.07] hover:text-slate-100 cursor-pointer"
               >
-                📅 Hoje
+                <Calendar className="h-3 w-3 shrink-0 text-slate-400" strokeWidth={1.75} />
+                <span className="truncate">Hoje</span>
               </button>
             </div>
-          </div>
+          </section>
 
           {/* Horário & Animação */}
-          <div className="section">
-            <div className="section-title">
-              <span>Horário (BRT / UTC-3)</span>
-              <span id="time-display" className="value-badge">
+          <section className="space-y-2.5 border-t border-white/[0.07] pt-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+                <Clock className="h-3 w-3 text-slate-400" strokeWidth={1.75} />
+                Horário (BRT / UTC-3)
+              </span>
+              <span
+                id="time-display"
+                className="rounded-md border border-amber-400/35 bg-amber-500/15 px-2 py-0.5 font-mono text-xs font-semibold tabular-nums text-amber-300"
+              >
                 {timeText}
               </span>
             </div>
-            <input
-              type="range"
+
+            <Slider
               id="time-slider"
+              aria-label="Horário do dia"
+              variant="solar"
               min={0}
               max={1439}
               step={1}
-              value={Math.round(state.minutes)}
-              onChange={(e) => onSetMinutes(Number(e.target.value))}
+              value={[Math.round(state.minutes)]}
+              onValueChange={([val]) => {
+                if (val !== undefined) onSetMinutes(val);
+              }}
             />
-            <div className="playback-row">
+
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 id="play-btn"
-                className={`play-btn${state.playing ? ' playing' : ''}`}
                 onClick={onTogglePlay}
+                className={cn(
+                  'inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer',
+                  state.playing
+                    ? 'border-amber-400/50 bg-amber-500/20 text-amber-200 shadow-[0_0_14px_rgba(245,158,11,0.18)]'
+                    : 'border-white/12 bg-white/[0.06] text-slate-100 hover:border-white/20 hover:bg-white/[0.11]'
+                )}
               >
-                {state.playing ? '⏸ Pausar' : '▶ Reproduzir'}
+                {state.playing ? (
+                  <>
+                    <Pause className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    <span>Pausar</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    <span>Reproduzir</span>
+                  </>
+                )}
               </button>
-              <div className="speed-group">
+
+              <div
+                className="inline-flex items-center rounded-lg border border-white/10 bg-slate-950/60 p-0.5"
+                role="group"
+                aria-label="Velocidade de animação"
+              >
                 {SPEEDS.map((spd) => (
                   <button
                     type="button"
                     key={spd}
-                    className={`speed-btn${state.speed === spd ? ' active' : ''}`}
                     onClick={() => onSetSpeed(spd)}
+                    className={cn(
+                      'rounded-md px-2 py-1 font-mono text-[11px] font-medium transition-all cursor-pointer',
+                      state.speed === spd
+                        ? 'bg-amber-500/20 text-amber-300'
+                        : 'text-slate-400 hover:text-slate-200'
+                    )}
                   >
                     {spd}×
                   </button>
                 ))}
               </div>
             </div>
-          </div>
+          </section>
 
           {/* Análise por Andar ou Setores do Lote */}
           {property.mode === 'floors' ? (
-            <div className="section">
-              <div className="section-title">
-                <span>Análise por Andar</span>
-                <span id="floor-label" style={{ color: 'var(--cyan)', fontWeight: 700 }}>
+            <section className="space-y-2.5 border-t border-white/[0.07] pt-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+                  <Layers className="h-3 w-3 text-slate-400" strokeWidth={1.75} />
+                  Análise por Andar
+                </span>
+                <span
+                  id="floor-label"
+                  className="text-[11px] font-semibold text-cyan-300"
+                >
                   {state.selectedFloor === 0 ? 'Prédio Inteiro' : `${state.selectedFloor}º Andar`}
                 </span>
               </div>
-              <div className="floor-grid" id="desktop-floor-grid">
+
+              <div className="grid grid-cols-4 gap-1.5" id="desktop-floor-grid">
                 <button
                   type="button"
-                  className={`floor-btn full-span${state.selectedFloor === 0 ? ' active' : ''}`}
                   onClick={() => onSelectFloor(0)}
+                  className={cn(
+                    'col-span-4 rounded-lg border py-1.5 text-[11px] font-semibold transition-all cursor-pointer',
+                    state.selectedFloor === 0
+                      ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200 shadow-[0_0_10px_rgba(34,211,238,0.12)]'
+                      : 'border-white/[0.08] bg-white/[0.03] text-slate-300 hover:border-white/15 hover:bg-white/[0.07] hover:text-white'
+                  )}
                 >
                   Prédio Inteiro
                 </button>
@@ -266,131 +417,194 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
                   <button
                     type="button"
                     key={floor}
-                    className={`floor-btn${state.selectedFloor === floor ? ' active' : ''}`}
                     onClick={() => onSelectFloor(floor)}
+                    className={cn(
+                      'rounded-lg border py-1.5 font-mono text-[11px] font-medium transition-all cursor-pointer',
+                      state.selectedFloor === floor
+                        ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200 shadow-[0_0_10px_rgba(34,211,238,0.12)]'
+                        : 'border-white/[0.08] bg-white/[0.03] text-slate-300 hover:border-white/15 hover:bg-white/[0.07] hover:text-white'
+                    )}
                   >
                     {floor}º
                   </button>
                 ))}
               </div>
+
               <button
                 type="button"
                 id="btn-enter-floor"
-                className={`cta-btn${state.interiorMode ? ' inside-active' : ''}`}
                 onClick={onToggleInterior}
+                className={cn(
+                  'inline-flex w-full items-center justify-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition-all cursor-pointer',
+                  state.interiorMode
+                    ? 'border-rose-400/40 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25'
+                    : 'border-cyan-300/30 bg-gradient-to-r from-sky-500 to-cyan-500 text-slate-950 shadow-[0_6px_20px_rgba(14,165,233,0.28)] hover:from-sky-400 hover:to-cyan-400'
+                )}
               >
-                <span>{state.interiorMode ? '✕' : '🏠'}</span>
-                <span id="enter-floor-text">
+                {state.interiorMode ? (
+                  <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                ) : (
+                  <DoorOpen className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                )}
+                <span id="enter-floor-text" className="truncate">
                   {state.interiorMode
                     ? `${property.interiorExitLabel} (${state.selectedFloor}º Andar)`
                     : `${property.interiorCtaLabel} — ${targetFloor}º Andar`}
                 </span>
               </button>
-            </div>
+            </section>
           ) : (
-            <div className="section">
-              <div className="section-title">
-                <span>Setores do Lote</span>
-                <span id="zone-label" style={{ color: 'var(--cyan)', fontWeight: 700 }}>
+            <section className="space-y-2.5 border-t border-white/[0.07] pt-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+                  <Grid3x3 className="h-3 w-3 text-slate-400" strokeWidth={1.75} />
+                  Setores do Lote
+                </span>
+                <span
+                  id="zone-label"
+                  className="truncate text-[11px] font-semibold text-cyan-300"
+                >
                   {activeZoneLabel}
                 </span>
               </div>
-              <div className="zone-grid" id="desktop-zone-grid">
+
+              <div className="grid grid-cols-2 gap-1.5" id="desktop-zone-grid">
                 {(property.zones ?? []).map((zone) => (
                   <button
                     type="button"
                     key={zone.key}
-                    className={`floor-btn${zone.key === 'all' ? ' full-span' : ''}${state.selectedZone === zone.key ? ' active' : ''}`}
                     onClick={() => onSelectZone(zone.key)}
+                    className={cn(
+                      'rounded-lg border px-2 py-1.5 text-[11px] font-medium transition-all cursor-pointer truncate',
+                      zone.key === 'all' && 'col-span-2 font-semibold',
+                      state.selectedZone === zone.key
+                        ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200 shadow-[0_0_10px_rgba(34,211,238,0.12)]'
+                        : 'border-white/[0.08] bg-white/[0.03] text-slate-300 hover:border-white/15 hover:bg-white/[0.07] hover:text-white'
+                    )}
                   >
                     {zone.label}
                   </button>
                 ))}
               </div>
+
               <button
                 type="button"
                 id="btn-enter-walk"
-                className={`cta-btn${state.interiorMode ? ' inside-active' : ''}`}
                 onClick={onToggleInterior}
+                className={cn(
+                  'inline-flex w-full items-center justify-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition-all cursor-pointer',
+                  state.interiorMode
+                    ? 'border-rose-400/40 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25'
+                    : 'border-cyan-300/30 bg-gradient-to-r from-sky-500 to-cyan-500 text-slate-950 shadow-[0_6px_20px_rgba(14,165,233,0.28)] hover:from-sky-400 hover:to-cyan-400'
+                )}
               >
-                <span>{state.interiorMode ? '✕' : '🏠'}</span>
-                <span id="enter-walk-text">
+                {state.interiorMode ? (
+                  <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                ) : (
+                  <DoorOpen className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                )}
+                <span id="enter-walk-text" className="truncate">
                   {state.interiorMode ? property.interiorExitLabel : property.interiorCtaLabel}
                 </span>
               </button>
-            </div>
+            </section>
           )}
 
           {/* Câmeras Rápidas */}
-          <div className="section">
-            <div className="section-title">
-              <span>Câmeras Rápidas</span>
+          <section className="space-y-2.5 border-t border-white/[0.07] pt-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+                <Camera className="h-3 w-3 text-slate-400" strokeWidth={1.75} />
+                Câmeras Rápidas
+              </span>
             </div>
-            <div className="btn-grid-2">
-              {property.cameraPresets.map((preset) => (
-                <button
-                  type="button"
-                  key={preset.key}
-                  className={`pill-btn${!state.interiorMode && state.activeCamPreset === preset.key ? ' active' : ''}`}
-                  onClick={() => onApplyCamera(preset.key)}
-                >
-                  {preset.label}
-                </button>
-              ))}
+
+            <div className="grid grid-cols-2 gap-1.5">
+              {property.cameraPresets.map((preset) => {
+                const isActive = !state.interiorMode && state.activeCamPreset === preset.key;
+                return (
+                  <button
+                    type="button"
+                    key={preset.key}
+                    onClick={() => onApplyCamera(preset.key)}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-all cursor-pointer min-w-0',
+                      isActive
+                        ? 'border-amber-400/45 bg-amber-500/15 text-amber-200'
+                        : 'border-white/[0.08] bg-white/[0.03] text-slate-300 hover:border-white/15 hover:bg-white/[0.07] hover:text-slate-100'
+                    )}
+                  >
+                    <Camera
+                      className={cn(
+                        'h-3 w-3 shrink-0',
+                        isActive ? 'text-amber-400' : 'text-slate-500'
+                      )}
+                      strokeWidth={1.75}
+                    />
+                    <span className="truncate">{preset.label}</span>
+                  </button>
+                );
+              })}
             </div>
-          </div>
+          </section>
 
           {/* Camadas 3D */}
-          <div className="section">
-            <div className="section-title">
-              <span>Camadas 3D</span>
+          <section className="space-y-1.5 border-t border-white/[0.07] pt-3.5 pb-1">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+                <Box className="h-3 w-3 text-slate-400" strokeWidth={1.75} />
+                Camadas 3D
+              </span>
             </div>
-            <div className="toggle-list">
-              <label className="toggle-item">
-                <span>Trajetória Solar 3D</span>
-                <input
-                  type="checkbox"
-                  id="toggle-solar-path"
-                  checked={state.showSolarPath}
-                  onChange={(e) => onToggleLayer('showSolarPath', e.target.checked)}
-                />
-                <span className="switch" />
-              </label>
 
-              <label className="toggle-item">
-                <span>{property.mode === 'floors' ? 'Prédios Vizinhos' : 'Casas Vizinhas'}</span>
-                <input
-                  type="checkbox"
-                  id="toggle-neighbors"
-                  checked={state.showNeighbors}
-                  onChange={(e) => onToggleLayer('showNeighbors', e.target.checked)}
-                />
-                <span className="switch" />
-              </label>
+            <label
+              htmlFor="toggle-solar-path"
+              className="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-xs text-slate-200 transition-colors hover:bg-white/[0.04] cursor-pointer"
+            >
+              <span>Trajetória Solar 3D</span>
+              <Switch
+                id="toggle-solar-path"
+                checked={state.showSolarPath}
+                onCheckedChange={(checked) => onToggleLayer('showSolarPath', checked)}
+              />
+            </label>
 
-              <label className="toggle-item">
-                <span>Nomes das Ruas</span>
-                <input
-                  type="checkbox"
-                  id="toggle-streets"
-                  checked={state.showStreets}
-                  onChange={(e) => onToggleLayer('showStreets', e.target.checked)}
-                />
-                <span className="switch" />
-              </label>
+            <label
+              htmlFor="toggle-neighbors"
+              className="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-xs text-slate-200 transition-colors hover:bg-white/[0.04] cursor-pointer"
+            >
+              <span>{property.mode === 'floors' ? 'Prédios Vizinhos' : 'Casas Vizinhas'}</span>
+              <Switch
+                id="toggle-neighbors"
+                checked={state.showNeighbors}
+                onCheckedChange={(checked) => onToggleLayer('showNeighbors', checked)}
+              />
+            </label>
 
-              <label className="toggle-item">
-                <span>{property.fourthLayerLabel}</span>
-                <input
-                  type="checkbox"
-                  id="toggle-fourth-layer"
-                  checked={state[property.fourthLayerKey]}
-                  onChange={(e) => onToggleLayer(property.fourthLayerKey, e.target.checked)}
-                />
-                <span className="switch" />
-              </label>
-            </div>
-          </div>
+            <label
+              htmlFor="toggle-streets"
+              className="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-xs text-slate-200 transition-colors hover:bg-white/[0.04] cursor-pointer"
+            >
+              <span>Nomes das Ruas</span>
+              <Switch
+                id="toggle-streets"
+                checked={state.showStreets}
+                onCheckedChange={(checked) => onToggleLayer('showStreets', checked)}
+              />
+            </label>
+
+            <label
+              htmlFor="toggle-fourth-layer"
+              className="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-xs text-slate-200 transition-colors hover:bg-white/[0.04] cursor-pointer"
+            >
+              <span>{property.fourthLayerLabel}</span>
+              <Switch
+                id="toggle-fourth-layer"
+                checked={state[property.fourthLayerKey]}
+                onCheckedChange={(checked) => onToggleLayer(property.fourthLayerKey, checked)}
+              />
+            </label>
+          </section>
         </div>
       </aside>
     </>
