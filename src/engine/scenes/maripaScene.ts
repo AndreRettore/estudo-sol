@@ -162,10 +162,10 @@ export function buildMaripaScene(): PropertySceneHandle {
   blockGroup.rotation.y = blockRotRad;
   rootGroup.add(blockGroup);
 
-  // Base Terrain Plane
+  // Base Terrain Plane (lighter natural green)
   const groundMat = new THREE.MeshStandardMaterial({
-    color: 0x3b443e,
-    roughness: 0.95,
+    color: 0x556b52,
+    roughness: 0.94,
     metalness: 0.0,
   });
   const groundMesh = new THREE.Mesh(new THREE.CircleGeometry(460, 64), groundMat);
@@ -184,7 +184,7 @@ export function buildMaripaScene(): PropertySceneHandle {
     map: makeTileTex('#d2c7b4', '#b8ac98'),
     roughness: 0.86,
   });
-  const grassMat = new THREE.MeshStandardMaterial({ color: 0x456b43, roughness: 0.94 });
+  const grassMat = new THREE.MeshStandardMaterial({ color: 0x5d8a55, roughness: 0.93 });
   const stripeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.8 });
 
   // Main residential block platform

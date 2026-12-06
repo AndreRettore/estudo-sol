@@ -94,10 +94,10 @@ export function buildBellevueScene(): PropertySceneHandle {
   blockGroup.rotation.y = SITE.blockRotRad;
   rootGroup.add(blockGroup);
 
-  // Base Terrain Plane (lush Vila Castela green ground)
+  // Base Terrain Plane (lush Vila Castela green ground — lighter natural tone)
   const groundMat = new THREE.MeshStandardMaterial({
-    color: 0x3b5336,
-    roughness: 0.96,
+    color: 0x567848,
+    roughness: 0.95,
     metalness: 0.0,
   });
   const groundMesh = new THREE.Mesh(new THREE.CircleGeometry(480, 64), groundMat);
@@ -107,7 +107,7 @@ export function buildBellevueScene(): PropertySceneHandle {
   rootGroup.add(groundMesh);
 
   // Subtle Distant Nova Lima / Vila Castela Hills
-  const hillMat = new THREE.MeshStandardMaterial({ color: 0x344c33, roughness: 0.98 });
+  const hillMat = new THREE.MeshStandardMaterial({ color: 0x4c6e44, roughness: 0.97 });
   const hillsData: Array<[number, number, number, number]> = [
     [-140, -195, 110, 38],
     [20, -220, 145, 52],
@@ -249,8 +249,8 @@ export function buildBellevueScene(): PropertySceneHandle {
   // Shared Materials
   const asphaltMat = new THREE.MeshStandardMaterial({ color: 0x3a3f46, roughness: 0.92 });
   const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0xc8c2b7, roughness: 0.88 });
-  const lawnMat = new THREE.MeshStandardMaterial({ color: 0x4b7438, roughness: 0.94 });
-  const lawnBrightMat = new THREE.MeshStandardMaterial({ color: 0x578342, roughness: 0.93 });
+  const lawnMat = new THREE.MeshStandardMaterial({ color: 0x5d8b46, roughness: 0.93 });
+  const lawnBrightMat = new THREE.MeshStandardMaterial({ color: 0x699850, roughness: 0.92 });
   const patioStoneMat = new THREE.MeshStandardMaterial({
     map: makeFlagstoneTex('#cfc6b8', '#bab0a0'),
     roughness: 0.86,
@@ -323,8 +323,8 @@ export function buildBellevueScene(): PropertySceneHandle {
   // 2. STREETS & VEGETATION (Rua Bellevue + Diagonal West Cross Street)
   // =========================================================================
   addBox(urbanGroup, 190, 0.08, 9.2, 5, 0.04, 27.2, asphaltMat, false, true);
-  addBox(urbanGroup, 190, 0.16, 1.8, 5, 0.08, 22.1, sidewalkMat, false, true);
-  addBox(urbanGroup, 190, 0.16, 2.0, 5, 0.08, 32.6, sidewalkMat, false, true);
+  addBox(urbanGroup, 190, 0.17, 1.8, 5, 0.085, 22.1, sidewalkMat, false, true);
+  addBox(urbanGroup, 190, 0.17, 2.0, 5, 0.085, 32.6, sidewalkMat, false, true);
   for (let x = -65; x <= 75; x += 8) {
     addBox(urbanGroup, 3.6, 0.02, 0.16, x, 0.092, 27.2, stripeMat, false, false);
   }
@@ -458,8 +458,8 @@ export function buildBellevueScene(): PropertySceneHandle {
   };
   Object.values(zoneGroups).forEach((zg) => targetGroup.add(zg));
 
-  // Lot Ground Base (Front & middle lush lawn + rear stone patio)
-  addBox(targetGroup, LOT.width, 0.18, LOT.depth, 0, 0.09, -0.25, lawnMat, false, true);
+  // Lot Ground Base (Front & middle lush lawn + rear stone patio — ends cleanly behind front wall z=22.35)
+  addBox(targetGroup, LOT.width, 0.19, 45.35, 0, 0.095, -0.325, lawnMat, false, true);
   // Stone patio around Main House, Edícula & East corridor
   addBox(targetGroup, 20.6, 0.22, 18.8, -0.2, 0.11, -11.4, patioStoneMat, false, true);
   // Flagstone driveway at SW gate -> Garage
@@ -1353,8 +1353,8 @@ export function buildBellevueScene(): PropertySceneHandle {
     return g;
   }
 
-  // --- 1. EAST NEIGHBOR ---
-  addBox(neighborsGroup, 20.5, 0.16, 45.0, 21.6, 0.08, -0.2, lawnBrightMat, false, true);
+  // --- 1. EAST NEIGHBOR (lawn trimmed cleanly behind sidewalk z=21.15) ---
+  addBox(neighborsGroup, 20.5, 0.16, 43.8, 21.6, 0.08, -0.75, lawnBrightMat, false, true);
   addBox(neighborsGroup, 16.5, 0.2, 14.0, 22.0, 0.1, -14.0, patioStoneMat, false, true);
   addBox(neighborsGroup, 7.5, 0.2, 9.0, 15.6, 0.1, 18.0, patioStoneMat, false, true);
   addNeighborHouse({ x: 21.8, z: 0.5, w: 13.0, d: 15.5, h: 6.2, roofH: 3.1, wallColor: 0xeae5db, ridgeAxis: 'z' });
@@ -1374,16 +1374,16 @@ export function buildBellevueScene(): PropertySceneHandle {
   addPalmTree(11.6, -19.2, 9.2, 0.95, true);
   addPalmTree(22.5, -19.8, 8.5, 0.9, false);
 
-  // --- 2. FAR-EAST NEIGHBOR ---
-  addBox(neighborsGroup, 20.0, 0.16, 44.5, 42.5, 0.08, -0.2, lawnMat, false, true);
+  // --- 2. FAR-EAST NEIGHBOR (lawn trimmed cleanly behind sidewalk z=21.15) ---
+  addBox(neighborsGroup, 20.0, 0.16, 43.6, 42.5, 0.08, -0.65, lawnMat, false, true);
   addBox(neighborsGroup, 12.0, 0.2, 12.0, 39.5, 0.1, -4.5, patioStoneMat, false, true);
   addNeighborHouse({ x: 43.2, z: 8.5, w: 14.5, d: 12.2, h: 6.0, roofH: 2.9, wallColor: 0xe8e3d8, ridgeAxis: 'x' });
   addBox(neighborsGroup, 4.0, 0.26, 7.6, 38.8, 0.13, -4.5, poolCyanMat, false, true);
   addNeighborHouse({ x: 45.8, z: -5.5, w: 5.2, d: 5.5, h: 2.9, roofH: 1.5, wallColor: 0xe5dfd4, ridgeAxis: 'x' });
   addNeighborHouse({ x: 45.2, z: -15.5, w: 10.5, d: 8.2, h: 4.5, roofH: 2.2, wallColor: 0xe8e3d8, ridgeAxis: 'x' });
 
-  // --- 3. WEST-SOUTH NEIGHBOR ---
-  addBox(neighborsGroup, 26.0, 0.16, 22.0, -24.5, 0.08, 11.2, lawnMat, false, true);
+  // --- 3. WEST-SOUTH NEIGHBOR (lawn trimmed cleanly behind sidewalk z=21.15) ---
+  addBox(neighborsGroup, 26.0, 0.16, 20.9, -24.5, 0.08, 10.7, lawnMat, false, true);
   addNeighborHouse({ x: -21.5, z: 9.8, w: 16.5, d: 10.2, h: 4.8, roofH: 2.5, wallColor: 0xe6dfd3, ridgeAxis: 'x' });
   addNeighborHouse({ x: -16.0, z: 12.2, w: 7.5, d: 10.5, h: 4.4, roofH: 2.1, wallColor: 0xe6dfd3, ridgeAxis: 'z' });
   addNeighborHouse({ x: -32.2, z: 8.8, w: 7.5, d: 5.8, h: 3.4, roofH: 1.6, wallColor: 0xe6dfd3, ridgeAxis: 'x' });
@@ -1399,8 +1399,8 @@ export function buildBellevueScene(): PropertySceneHandle {
   kidneyPool.scale.set(1.15, 1, 0.85);
   neighborsGroup.add(kidneyPool);
 
-  // --- 4. WEST-NORTH NEIGHBOR ---
-  addBox(neighborsGroup, 23.0, 0.16, 23.0, -23.0, 0.08, -10.5, lawnBrightMat, false, true);
+  // --- 4. WEST-NORTH NEIGHBOR (lawn trimmed cleanly behind West-South z=0.20) ---
+  addBox(neighborsGroup, 23.0, 0.16, 22.2, -23.0, 0.08, -10.95, lawnBrightMat, false, true);
   addNeighborHouse({ x: -21.2, z: -9.5, w: 11.5, d: 18.2, h: 5.4, roofH: 2.6, wallColor: 0xebe6dc, ridgeAxis: 'z' });
   addBox(neighborsGroup, 2.8, 0.14, 2.6, -21.2, 7.6, -11.5, solarPVMat);
   addBox(neighborsGroup, 2.4, 1.6, 2.6, -20.0, 7.5, -5.5, metalWhiteMat);
