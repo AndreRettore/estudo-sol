@@ -197,8 +197,8 @@ export function buildMaripaScene(): PropertySceneHandle {
   addBox(urbanGroup, 210, 0.06, 12, -5, 0.03, -22, asphaltMat, false, true);
   // 2. Rua do Chumbo (SE, z = +49)
   addBox(urbanGroup, 210, 0.06, 10, -5, 0.03, 49, asphaltMat, false, true);
-  // 3. Rua Pirapetinga (SW, x = -57)
-  addBox(urbanGroup, 14, 0.06, 195, -57, 0.03, 6, asphaltMat, false, true);
+  // 3. Rua Pirapetinga (SW, x = -57) — offset -4mm to prevent intersection z-fighting
+  addBox(urbanGroup, 14, 0.06, 195, -57, 0.026, 6, asphaltMat, false, true);
   // Red curb / bike-parking edge along Rua Pirapetinga
   addBox(
     urbanGroup,
@@ -206,21 +206,21 @@ export function buildMaripaScene(): PropertySceneHandle {
     0.08,
     160,
     -51.2,
-    0.04,
+    0.044,
     10,
     new THREE.MeshStandardMaterial({ color: 0x993832, roughness: 0.85 }),
     false,
     true
   );
-  // 4. Rua Professor Estêvão Pinto (NE, x = +45)
-  addBox(urbanGroup, 12, 0.06, 195, 45, 0.03, 6, asphaltMat, false, true);
+  // 4. Rua Professor Estêvão Pinto (NE, x = +45) — offset -4mm to prevent intersection z-fighting
+  addBox(urbanGroup, 12, 0.06, 195, 45, 0.026, 6, asphaltMat, false, true);
 
   // Subtle dashed center lines on Rua Maripá & Rua Prof. Estêvão Pinto
   for (let x = -48; x <= 42; x += 9) {
-    addBox(urbanGroup, 4, 0.02, 0.18, x, 0.07, -22, stripeMat, false, false);
+    addBox(urbanGroup, 4, 0.02, 0.18, x, 0.072, -22, stripeMat, false, false);
   }
   for (let z = -45; z <= 65; z += 9) {
-    addBox(urbanGroup, 0.18, 0.02, 4, 45, 0.07, z, stripeMat, false, false);
+    addBox(urbanGroup, 0.18, 0.02, 4, 45, 0.072, z, stripeMat, false, false);
   }
 
   // Across Rua Maripá (NW Club Complex: Tennis Court, Basketball Court, Swimming Pool)
@@ -745,9 +745,9 @@ export function buildMaripaScene(): PropertySceneHandle {
     // Floor slab ledge (extends full depth including NW balcony)
     addBox(g, W + 0.18, 0.22, D + 0.12, 0, 0.11, 0, mgTrimMat, true, true);
 
-    // NW Front Balcony (facing Rua Maripá, -Z)
-    addBox(g, 0.35, H - 0.14, balD, -W / 2 + 0.18, H / 2, -D / 2 + balD / 2, mgWallMat, true, true);
-    addBox(g, 0.35, H - 0.14, balD, W / 2 - 0.18, H / 2, -D / 2 + balD / 2, mgWallMat, true, true);
+    // NW Front Balcony (facing Rua Maripá, -Z) — inset 4mm from side/back faces to avoid z-fighting
+    addBox(g, 0.34, H - 0.16, balD - 0.01, -W / 2 + 0.18, H / 2, -D / 2 + balD / 2 - 0.005, mgWallMat, true, true);
+    addBox(g, 0.34, H - 0.16, balD - 0.01, W / 2 - 0.18, H / 2, -D / 2 + balD / 2 - 0.005, mgWallMat, true, true);
     // Balcony glass railing & top rail
     addBox(g, W - 0.5, 1.05, 0.08, 0, 0.72, -D / 2 + 0.08, mgBalconyRailMat, false, true);
     addBox(g, W - 0.4, 0.08, 0.14, 0, 1.26, -D / 2 + 0.08, mgFrameMat, true, true);
@@ -897,10 +897,10 @@ export function buildMaripaScene(): PropertySceneHandle {
     const balD = BLDG.balconyDepth; // 2.2
     const t = 0.24; // exterior wall thickness
 
-    // Floor Slabs
-    addBox(interiorGroup, W, 0.18, balD, 0, 0.09, -D / 2 + balD / 2, balTileMat, true, true);
-    addBox(interiorGroup, W, 0.18, D - balD, 0, 0.09, balD / 2, woodFloorMat, true, true);
-    addBox(interiorGroup, 6.2, 0.02, 11.8, -4.5, 0.19, 6.0, kitchenTileMat, false, true);
+    // Floor Slabs (non-coplanar clearance)
+    addBox(interiorGroup, W, 0.18, balD - 0.006, 0, 0.09, -D / 2 + balD / 2 - 0.003, balTileMat, true, true);
+    addBox(interiorGroup, W, 0.18, D - balD - 0.006, 0, 0.09, balD / 2 + 0.003, woodFloorMat, true, true);
+    addBox(interiorGroup, 6.2, 0.02, 11.8, -4.5, 0.195, 6.0, kitchenTileMat, false, true);
 
     // Ceiling slab (Casts true ceiling & overhang shadow)
     addBox(interiorGroup, W + 0.18, 0.22, D + 0.12, 0, H - 0.11, 0, intCeilingMat, true, true);

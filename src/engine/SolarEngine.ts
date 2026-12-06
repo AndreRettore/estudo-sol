@@ -121,9 +121,10 @@ export class SolarEngine {
     this.fog = new THREE.FogExp2(0xc8dcf0, 0.0014);
     this.scene.fog = this.fog;
 
-    // WebGLRenderer (Three.js v0.170.0)
+    // WebGLRenderer (Three.js v0.170.0) with logarithmic depth buffer to prevent z-fighting
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
+      logarithmicDepthBuffer: true,
       powerPreference: 'high-performance',
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.75 : 2));
@@ -136,7 +137,7 @@ export class SolarEngine {
     container.appendChild(this.renderer.domElement);
 
     // Camera & OrbitControls
-    this.camera = new THREE.PerspectiveCamera(EXTERIOR_FOV, width / height, 0.15, 1600);
+    this.camera = new THREE.PerspectiveCamera(EXTERIOR_FOV, width / height, 0.4, 1600);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.07;
@@ -427,6 +428,7 @@ export class SolarEngine {
 
   private applyExteriorControls(): void {
     this.camera.fov = EXTERIOR_FOV;
+    this.camera.near = 0.4;
     this.camera.updateProjectionMatrix();
     this.controls.minPolarAngle = 0.04;
     this.controls.maxPolarAngle = Math.PI * 0.495;
@@ -438,6 +440,7 @@ export class SolarEngine {
 
   private applyInteriorControls(fov: 82 | 50): void {
     this.camera.fov = fov;
+    this.camera.near = 0.12;
     this.camera.updateProjectionMatrix();
     this.controls.minDistance = 0.15;
     this.controls.maxDistance = 1.0;

@@ -326,13 +326,13 @@ export function buildBellevueScene(): PropertySceneHandle {
   addBox(urbanGroup, 190, 0.16, 1.8, 5, 0.08, 22.1, sidewalkMat, false, true);
   addBox(urbanGroup, 190, 0.16, 2.0, 5, 0.08, 32.6, sidewalkMat, false, true);
   for (let x = -65; x <= 75; x += 8) {
-    addBox(urbanGroup, 3.6, 0.02, 0.16, x, 0.09, 27.2, stripeMat, false, false);
+    addBox(urbanGroup, 3.6, 0.02, 0.16, x, 0.092, 27.2, stripeMat, false, false);
   }
-  addBox(urbanGroup, 1.8, 0.03, 8.8, 2.5, 0.09, 27.2, yellowStripeMat, false, false);
+  addBox(urbanGroup, 1.8, 0.024, 8.8, 2.5, 0.106, 27.2, yellowStripeMat, false, false);
 
-  // Diagonal Cross Street on the West (Rua San Marino)
+  // Diagonal Cross Street on the West (Rua San Marino) — offset -5mm below Rua Bellevue
   const crossRoad = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.08, 92), asphaltMat);
-  crossRoad.position.set(-44.5, 0.04, -10);
+  crossRoad.position.set(-44.5, 0.035, -10);
   crossRoad.rotation.y = THREE.MathUtils.degToRad(-24);
   crossRoad.receiveShadow = true;
   urbanGroup.add(crossRoad);
@@ -549,7 +549,7 @@ export function buildBellevueScene(): PropertySceneHandle {
     interiorPointLights.push(pt);
   }
 
-  // Hollow wall builders with real window & doorway cutouts
+  // Hollow wall builders with real window & doorway cutouts (zero coplanar overlap)
   function addWallWithOpeningsX(
     parent: THREE.Object3D,
     yBase: number,
@@ -562,6 +562,7 @@ export function buildBellevueScene(): PropertySceneHandle {
     isExt: false | 'north' | 'south'
   ): void {
     const sorted = [...openings].sort((a, b) => a.a - b.a);
+    const effH = isExt ? wallH : wallH - 0.008;
     let cursor = xStart;
     const pushSeg = (xa: number, xb: number, y0: number, y1: number): void => {
       const len = xb - xa;
@@ -573,15 +574,33 @@ export function buildBellevueScene(): PropertySceneHandle {
         const halfT = thick / 2;
         const outSign = isExt === 'north' ? -1 : 1;
         addBox(parent, len, h, halfT, cx, cy, zPos + (outSign * halfT) / 2, redWallMat, true, true);
-        addBox(parent, len, h, halfT, cx, cy, zPos - (outSign * halfT) / 2, intWallMat, true, true);
+        // Inner white lining slightly inset so it never z-fights at exterior corners
+        const inInset = Math.min(0.098, len * 0.2);
+        const inXa = xa + (xa === xStart ? inInset : 0);
+        const inXb = xb - (xb === xEnd ? inInset : 0);
+        const inLen = inXb - inXa;
+        if (inLen > 0.02) {
+          addBox(
+            parent,
+            inLen,
+            h - 0.003,
+            halfT - 0.004,
+            (inXa + inXb) / 2,
+            cy - 0.0015,
+            zPos - (outSign * (halfT - 0.002)) / 2,
+            intWallMat,
+            true,
+            true
+          );
+        }
       } else {
         addBox(parent, len, h, thick, cx, cy, zPos, intWallMat, true, true);
       }
     };
     for (const op of sorted) {
-      if (op.a > cursor) pushSeg(cursor, op.a, 0, wallH);
+      if (op.a > cursor) pushSeg(cursor, op.a, 0, effH);
       if (op.y0 > 0) pushSeg(op.a, op.b, 0, op.y0);
-      if (op.y1 < wallH) pushSeg(op.a, op.b, op.y1, wallH);
+      if (op.y1 < effH) pushSeg(op.a, op.b, op.y1, effH);
       if (op.glass) {
         const w = op.b - op.a;
         const h = op.y1 - op.y0;
@@ -589,13 +608,14 @@ export function buildBellevueScene(): PropertySceneHandle {
         const cy = yBase + (op.y0 + op.y1) / 2;
         addBox(parent, w, 0.06, thick + 0.02, cx, yBase + op.y0 + 0.03, zPos, darkWoodMat, false, false);
         addBox(parent, w, 0.06, thick + 0.02, cx, yBase + op.y1 - 0.03, zPos, darkWoodMat, false, false);
-        addBox(parent, 0.06, h, thick + 0.02, op.a + 0.03, cy, zPos, darkWoodMat, false, false);
-        addBox(parent, 0.06, h, thick + 0.02, op.b - 0.03, cy, zPos, darkWoodMat, false, false);
-        addBox(parent, w - 0.1, h - 0.1, 0.03, cx, cy, zPos, intGlassMat, false, false);
+        const vH = Math.max(0.02, h - 0.124);
+        addBox(parent, 0.06, vH, thick + 0.016, op.a + 0.03, cy, zPos, darkWoodMat, false, false);
+        addBox(parent, 0.06, vH, thick + 0.016, op.b - 0.03, cy, zPos, darkWoodMat, false, false);
+        addBox(parent, w - 0.12, vH, 0.03, cx, cy, zPos, intGlassMat, false, false);
       }
       cursor = op.b;
     }
-    if (cursor < xEnd) pushSeg(cursor, xEnd, 0, wallH);
+    if (cursor < xEnd) pushSeg(cursor, xEnd, 0, effH);
   }
 
   function addWallWithOpeningsZ(
@@ -610,6 +630,7 @@ export function buildBellevueScene(): PropertySceneHandle {
     isExt: false | 'west' | 'east'
   ): void {
     const sorted = [...openings].sort((a, b) => a.a - b.a);
+    const effH = isExt ? wallH - 0.004 : wallH - 0.014;
     let cursor = zStart;
     const pushSeg = (za: number, zb: number, y0: number, y1: number): void => {
       const len = zb - za;
@@ -621,15 +642,26 @@ export function buildBellevueScene(): PropertySceneHandle {
         const halfT = thick / 2;
         const outSign = isExt === 'west' ? -1 : 1;
         addBox(parent, halfT, h, len, xPos + (outSign * halfT) / 2, cy, cz, redWallMat, true, true);
-        addBox(parent, halfT, h, len, xPos - (outSign * halfT) / 2, cy, cz, intWallMat, true, true);
+        addBox(
+          parent,
+          halfT - 0.004,
+          h - 0.003,
+          len,
+          xPos - (outSign * (halfT - 0.002)) / 2,
+          cy - 0.0015,
+          cz,
+          intWallMat,
+          true,
+          true
+        );
       } else {
         addBox(parent, thick, h, len, xPos, cy, cz, intWallMat, true, true);
       }
     };
     for (const op of sorted) {
-      if (op.a > cursor) pushSeg(cursor, op.a, 0, wallH);
+      if (op.a > cursor) pushSeg(cursor, op.a, 0, effH);
       if (op.y0 > 0) pushSeg(op.a, op.b, 0, op.y0);
-      if (op.y1 < wallH) pushSeg(op.a, op.b, op.y1, wallH);
+      if (op.y1 < effH) pushSeg(op.a, op.b, op.y1, effH);
       if (op.glass) {
         const w = op.b - op.a;
         const h = op.y1 - op.y0;
@@ -637,13 +669,14 @@ export function buildBellevueScene(): PropertySceneHandle {
         const cy = yBase + (op.y0 + op.y1) / 2;
         addBox(parent, thick + 0.02, 0.06, w, xPos, yBase + op.y0 + 0.03, cz, darkWoodMat, false, false);
         addBox(parent, thick + 0.02, 0.06, w, xPos, yBase + op.y1 - 0.03, cz, darkWoodMat, false, false);
-        addBox(parent, thick + 0.02, h, 0.06, xPos, cy, op.a + 0.03, darkWoodMat, false, false);
-        addBox(parent, thick + 0.02, h, 0.06, xPos, cy, op.b - 0.03, darkWoodMat, false, false);
-        addBox(parent, 0.03, h - 0.1, w - 0.1, xPos, cy, cz, intGlassMat, false, false);
+        const vH = Math.max(0.02, h - 0.124);
+        addBox(parent, thick + 0.016, vH, 0.06, xPos, cy, op.a + 0.03, darkWoodMat, false, false);
+        addBox(parent, thick + 0.016, vH, 0.06, xPos, cy, op.b - 0.03, darkWoodMat, false, false);
+        addBox(parent, 0.03, vH, w - 0.12, xPos, cy, cz, intGlassMat, false, false);
       }
       cursor = op.b;
     }
-    if (cursor < zEnd) pushSeg(cursor, zEnd, 0, wallH);
+    if (cursor < zEnd) pushSeg(cursor, zEnd, 0, effH);
   }
 
   function addBed(
@@ -684,20 +717,22 @@ export function buildBellevueScene(): PropertySceneHandle {
   const mx = (cm: number): number => px0 + cm / 100;
   const mz = (cm: number): number => pz0 + cm / 100;
 
-  // Room Floors — fitted accurately to the Revit architectural floorplan (1320 x 940 cm)
-  addBox(casaG, 4.3, 0.08, 4.3, mx(225), yFloor - 0.02, mz(225), woodFloorMat, false, true); // Suíte (16,5 m²)
-  addBox(casaG, 4.4, 0.08, 3.6, mx(670), yFloor - 0.02, mz(190), woodFloorMat, false, true); // Quarto Pedro (14,5 m²)
-  addBox(casaG, 4.1, 0.08, 2.95, mx(1100), yFloor - 0.02, mz(160), woodFloorMat, false, true); // Quarto Mariana (11,7 m²)
-  addBox(casaG, 1.0, 0.08, 0.75, mx(948), yFloor - 0.02, mz(338), woodFloorMat, false, true); // Hall entrada Q. Mariana
-  addBox(casaG, 1.7, 0.08, 3.7, mx(195), yFloor - 0.02, mz(555), bathTileMat, false, true); // Banho Suíte (5,5 m²)
-  addBox(casaG, 3.1, 0.08, 1.15, mx(1152), yFloor - 0.02, mz(364), bathTileMat, false, true); // Banheiro Social (upper)
-  addBox(casaG, 2.15, 0.08, 0.75, mx(1102), yFloor - 0.02, mz(445), bathTileMat, false, true); // Banheiro Social (lower)
-  addBox(casaG, 7.1, 0.08, 1.15, mx(640), yFloor - 0.02, mz(422), porcelainFloorMat, false, true); // Corredor + Hall Suíte
-  addBox(casaG, 7.25, 0.08, 4.55, mx(572), yFloor - 0.02, mz(705), porcelainFloorMat, false, true); // Sala (28,5 m²)
-  addBox(casaG, 2.75, 0.08, 2.55, mx(1072), yFloor - 0.02, mz(605), porcelainFloorMat, false, true); // Cozinha (9 m²)
-  addBox(casaG, 1.85, 0.08, 2.05, mx(1025), yFloor - 0.02, mz(830), porcelainFloorMat, false, true); // Hall Cozinha (175 cm)
+  // Room Floors — strictly non-overlapping rectangles fitted to the Revit plan (1320 x 940 cm)
+  addBox(casaG, 4.25, 0.08, 3.45, mx(230), yFloor - 0.02, mz(190), woodFloorMat, false, true); // Suíte main (x=18..442, z=18..363)
+  addBox(casaG, 0.7, 0.08, 0.72, mx(53), yFloor - 0.02, mz(400), woodFloorMat, false, true); // Suíte SW recess (x=18..88, z=364..436)
+  addBox(casaG, 4.3, 0.08, 3.45, mx(670), yFloor - 0.02, mz(190), woodFloorMat, false, true); // Quarto Pedro (x=455..885, z=18..363)
+  addBox(casaG, 4.02, 0.08, 2.84, mx(1100), yFloor - 0.02, mz(160), woodFloorMat, false, true); // Quarto Mariana (x=899..1301, z=18..302)
+  addBox(casaG, 0.94, 0.08, 0.62, mx(947), yFloor - 0.02, mz(334), woodFloorMat, false, true); // Hall Q. Mariana (x=900..994, z=303..365)
+  addBox(casaG, 1.62, 0.08, 3.6, mx(198), yFloor - 0.02, mz(552), bathTileMat, false, true); // Banho Suíte (x=117..279, z=372..732)
+  addBox(casaG, 3.0, 0.08, 1.04, mx(1152), yFloor - 0.02, mz(362), bathTileMat, false, true); // Banheiro Social upper (x=1002..1302, z=310..414)
+  addBox(casaG, 2.0, 0.08, 0.62, mx(1102), yFloor - 0.02, mz(446), bathTileMat, false, true); // Banheiro Social lower (x=1002..1202, z=415..477)
+  addBox(casaG, 7.1, 0.08, 1.08, mx(640), yFloor - 0.02, mz(422), porcelainFloorMat, false, true); // Corredor + Hall Suíte (x=285..995, z=368..476)
+  addBox(casaG, 6.46, 0.08, 2.55, mx(608), yFloor - 0.02, mz(606), porcelainFloorMat, false, true); // Sala upper (x=285..931, z=479..734)
+  addBox(casaG, 7.15, 0.08, 1.9, mx(574), yFloor - 0.02, mz(830), porcelainFloorMat, false, true); // Sala lower (x=217..932, z=735..925)
+  addBox(casaG, 2.66, 0.08, 2.52, mx(1070), yFloor - 0.02, mz(605), porcelainFloorMat, false, true); // Cozinha (x=937..1203, z=479..731)
+  addBox(casaG, 1.68, 0.08, 1.92, mx(1022), yFloor - 0.02, mz(829), porcelainFloorMat, false, true); // Hall Cozinha (x=938..1106, z=733..925)
 
-  // Exterior Walls of Casa Principal (Red outside, White inside — exact Revit dimensions)
+  // Exterior Walls of Casa Principal (Red outside, White inside — trimmed cleanly at corners)
   // North facade (z = 10, x = 0..1320)
   addWallWithOpeningsX(
     casaG,
@@ -715,18 +750,18 @@ export function buildBellevueScene(): PropertySceneHandle {
     'north'
   );
 
-  // West facade (stepped: Suíte -> Banho Suíte -> Sala)
-  addWallWithOpeningsZ(casaG, yFloor, hH, mx(10), mz(0), mz(450), [], 0.2, 'west');
+  // West facade (stepped: Suíte -> Banho Suíte -> Sala; Z-walls stop cleanly at X-wall faces)
+  addWallWithOpeningsZ(casaG, yFloor, hH, mx(10), mz(20.5), mz(429.5), [], 0.2, 'west');
   addWallWithOpeningsX(casaG, yFloor, hH, mz(440), mx(0), mx(120), [], 0.2, 'south');
-  addWallWithOpeningsZ(casaG, yFloor, hH, mx(110), mz(430), mz(745), [], 0.2, 'west');
+  addWallWithOpeningsZ(casaG, yFloor, hH, mx(110), mz(450.5), mz(724.5), [], 0.2, 'west');
   addWallWithOpeningsX(casaG, yFloor, hH, mz(735), mx(100), mx(220), [], 0.2, 'south');
   addWallWithOpeningsZ(
     casaG,
     yFloor,
     hH,
     mx(210),
-    mz(725),
-    mz(940),
+    mz(745.5),
+    mz(919.5),
     [{ a: mz(781), b: mz(885), y0: 0.9, y1: 2.25, glass: true }], // Janela lateral Sala
     0.2,
     'west'
@@ -746,15 +781,15 @@ export function buildBellevueScene(): PropertySceneHandle {
   );
 
   // East facade (stepped: Quarto Mariana + Banheiro -> Cozinha -> Hall Cozinha)
-  addWallWithOpeningsZ(casaG, yFloor, hH, mx(1310), mz(0), mz(430), [], 0.2, 'east');
+  addWallWithOpeningsZ(casaG, yFloor, hH, mx(1310), mz(20.5), mz(409.5), [], 0.2, 'east');
   addWallWithOpeningsX(casaG, yFloor, hH, mz(420), mx(1200), mx(1320), [], 0.2, 'south');
   addWallWithOpeningsZ(
     casaG,
     yFloor,
     hH,
     mx(1210),
-    mz(410),
-    mz(745),
+    mz(430.5),
+    mz(724.5),
     [{ a: mz(505), b: mz(708), y0: 1.05, y1: 2.2, glass: true }], // Janelão Cozinha
     0.2,
     'east'
@@ -765,49 +800,48 @@ export function buildBellevueScene(): PropertySceneHandle {
     yFloor,
     hH,
     mx(1110),
-    mz(725),
-    mz(940),
+    mz(745.5),
+    mz(919.5),
     [{ a: mz(752), b: mz(850), y0: 0.0, y1: 2.15 }], // Porta externa Cozinha -> Varanda Leste
     0.2,
     'east'
   );
 
-  // Interior Partitions of Casa Principal (exact Revit layout)
-  // Suíte / Quarto Pedro divider (extends to z=385, with Suíte entry door at z=385..465)
+  // Interior Partitions of Casa Principal (trimmed 0.5cm from perpendicular faces -> zero z-fighting)
+  // Suíte / Quarto Pedro divider (extends to z=470, with Suíte entry door at z=385..465)
   addWallWithOpeningsZ(
     casaG,
     yFloor,
     hH,
     mx(447.5),
-    mz(20),
-    mz(478),
-    [{ a: mz(385), b: mz(465), y0: 0, y1: 2.15 }], // Porta da Suíte (abre para dentro da Suíte)
+    mz(20.5),
+    mz(470),
+    [{ a: mz(385), b: mz(465), y0: 0, y1: 2.15 }], // Porta da Suíte
     0.15,
     false
   );
   // Quarto Pedro / Quarto Mariana divider
-  addWallWithOpeningsZ(casaG, yFloor, hH, mx(892.5), mz(20), mz(372), [], 0.15, false);
+  addWallWithOpeningsZ(casaG, yFloor, hH, mx(892.5), mz(20.5), mz(358.5), [], 0.15, false);
 
-  // Suíte / Banho Suíte upper corner walls (recess nib at x=90 + top wall z=366)
-  addWallWithOpeningsZ(casaG, yFloor, hH, mx(90), mz(360), mz(440), [], 0.12, false);
+  // Suíte / Banho Suíte upper corner walls
+  addWallWithOpeningsZ(casaG, yFloor, hH, mx(90), mz(372.5), mz(429.5), [], 0.12, false);
   addWallWithOpeningsX(casaG, yFloor, hH, mz(366), mx(84), mx(300), [], 0.12, false);
-  // Short nib above Suíte entry door (x=384..455) leaving open passage x=300..384 into Suíte
-  addWallWithOpeningsX(casaG, yFloor, hH, mz(366), mx(384), mx(455), [], 0.12, false);
+  addWallWithOpeningsX(casaG, yFloor, hH, mz(366), mx(384), mx(439.5), [], 0.12, false);
 
-  // Banho Suíte right wall (doorway at z=385..465 from Suíte hall into Banho Suíte, solid below along Sala)
+  // Banho Suíte right wall (doorway at z=385..465, solid below along Sala)
   addWallWithOpeningsZ(
     casaG,
     yFloor,
     hH,
     mx(282),
-    mz(366),
-    mz(740),
+    mz(372.5),
+    mz(727),
     [{ a: mz(385), b: mz(465), y0: 0, y1: 2.15 }], // Porta Banho Suíte
     0.14,
     false
   );
-  // Banho Suíte bottom interior wall segment (x=215..288)
-  addWallWithOpeningsX(casaG, yFloor, hH, mz(735), mx(215), mx(288), [], 0.15, false);
+  // Banho Suíte bottom interior wall segment (x=220.5..289)
+  addWallWithOpeningsX(casaG, yFloor, hH, mz(735), mx(220.5), mx(289), [], 0.15, false);
 
   // Quarto Pedro / Corredor horizontal wall (door at left x=460..538)
   addWallWithOpeningsX(
@@ -815,35 +849,25 @@ export function buildBellevueScene(): PropertySceneHandle {
     yFloor,
     hH,
     mz(366),
-    mx(455),
-    mx(900),
-    [{ a: mx(460), b: mx(538), y0: 0, y1: 2.15 }], // Porta Quarto Pedro
+    mx(455.5),
+    mx(990.5),
+    [
+      { a: mx(460), b: mx(538), y0: 0, y1: 2.15 }, // Porta Quarto Pedro
+      { a: mx(908), b: mx(988), y0: 0, y1: 2.15 }, // Porta Quarto Mariana
+    ],
     0.14,
     false
   );
+  addWallWithOpeningsX(casaG, yFloor, hH, mz(306), mx(994), mx(1299.5), [], 0.15, false);
 
-  // Quarto Mariana door along corridor (x=900..994 at z=366) + wall separating Q. Mariana from Banheiro (z=306)
-  addWallWithOpeningsX(
-    casaG,
-    yFloor,
-    hH,
-    mz(366),
-    mx(900),
-    mx(1000),
-    [{ a: mx(908), b: mx(988), y0: 0, y1: 2.15 }], // Porta Quarto Mariana
-    0.14,
-    false
-  );
-  addWallWithOpeningsX(casaG, yFloor, hH, mz(306), mx(994), mx(1300), [], 0.15, false);
-
-  // Banheiro Social (4 m²): lavabo entry at x=998 (door z=375..455) + inner divider at x=1104 (door z=375..445)
+  // Banheiro Social (4 m²): lavabo entry at x=998 + inner divider at x=1104
   addWallWithOpeningsZ(
     casaG,
     yFloor,
     hH,
     mx(998),
-    mz(306),
-    mz(478),
+    mz(314),
+    mz(470),
     [{ a: mz(375), b: mz(455), y0: 0, y1: 2.15 }], // Entrada Banheiro Social (90 cm lavabo)
     0.14,
     false
@@ -853,27 +877,25 @@ export function buildBellevueScene(): PropertySceneHandle {
     yFloor,
     hH,
     mx(1104),
-    mz(306),
-    mz(478),
+    mz(314),
+    mz(470),
     [{ a: mz(375), b: mz(445), y0: 0, y1: 2.15 }], // Passagem Lavabo -> Box Banheiro
     0.14,
     false
   );
 
   // Corredor / Sala & Banheiro / Cozinha horizontal wall (z=478)
-  // Left solid segment (x=282..585, TV wall), WIDE OPEN passage (x=585..830), right segment (x=830..1205)
-  addWallWithOpeningsX(casaG, yFloor, hH, mz(478), mx(282), mx(585), [], 0.15, false);
-  addWallWithOpeningsX(casaG, yFloor, hH, mz(478), mx(830), mx(1205), [], 0.15, false);
+  addWallWithOpeningsX(casaG, yFloor, hH, mz(478), mx(289.5), mx(585), [], 0.15, false);
+  addWallWithOpeningsX(casaG, yFloor, hH, mz(478), mx(830), mx(1199.5), [], 0.15, false);
 
-  // Sala / Cozinha vertical wall (x=935, z=478..930):
-  // Wide sliding glass opening (z=523..720) + solid pier (720..762) + wide open doorway (762..861) + south pier (861..930)
+  // Sala / Cozinha vertical wall (x=935, z=486..919.5)
   addWallWithOpeningsZ(
     casaG,
     yFloor,
     hH,
     mx(935),
-    mz(478),
-    mz(930),
+    mz(486),
+    mz(919.5),
     [
       { a: mz(523), b: mz(720), y0: 0.04, y1: 2.25, glass: true }, // Porta/janela de correr Sala <-> Cozinha
       { a: mz(762), b: mz(861), y0: 0, y1: 2.25 }, // Passagem aberta Sala <-> Hall Cozinha
@@ -1013,19 +1035,21 @@ export function buildBellevueScene(): PropertySceneHandle {
   const ex = (cm: number): number => ex0 + cm / 100;
   const ez = (cm: number): number => ez0 + cm / 100;
 
-  // Room floors inside Edícula
-  addBox(edicG, 4.45, 0.08, 3.85, ex(235), yFloor - 0.02, ez(202), woodFloorMat, false, true); // Escritório Eugenio (15,0 m²)
-  addBox(edicG, 1.05, 0.08, 1.68, ex(482), yFloor - 0.02, ez(100), bathTileMat, false, true); // Banheiro 1,5 m²
-  addBox(edicG, 3.9, 0.08, 3.85, ex(660), yFloor - 0.02, ez(202), woodFloorMat, false, true); // Quarto André (12,5 m²)
-  addBox(edicG, 2.65, 0.08, 2.28, ex(992), yFloor - 0.02, ez(130), woodFloorMat, false, true); // Gilvana (5,5 m²)
-  addBox(edicG, 3.68, 0.08, 1.48, ex(1042), yFloor - 0.02, ez(316), bathTileMat, false, true); // Banheiros 2,4 m² + 2,0 m²
-  addBox(edicG, 2.75, 0.08, 2.28, ex(1265), yFloor - 0.02, ez(130), porcelainFloorMat, false, true); // Lavanderia (upper)
-  addBox(edicG, 1.72, 0.08, 1.52, ex(1316), yFloor - 0.02, ez(316), porcelainFloorMat, false, true); // Lavanderia (lower)
+  // Room floors inside Edícula (strictly non-overlapping rectangles)
+  addBox(edicG, 4.08, 0.08, 1.62, ex(222), yFloor - 0.02, ez(101), woodFloorMat, false, true); // Escritório upper (x=18..426, z=20..182)
+  addBox(edicG, 4.42, 0.08, 2.02, ex(239), yFloor - 0.02, ez(283), woodFloorMat, false, true); // Escritório lower (x=18..460, z=182..384)
+  addBox(edicG, 1.0, 0.08, 1.6, ex(482), yFloor - 0.02, ez(101), bathTileMat, false, true); // Banheiro 1,5 m² (x=432..532, z=21..181)
+  addBox(edicG, 3.16, 0.08, 1.62, ex(697), yFloor - 0.02, ez(101), woodFloorMat, false, true); // Quarto André upper (x=539..855, z=20..182)
+  addBox(edicG, 3.88, 0.08, 2.02, ex(661), yFloor - 0.02, ez(283), woodFloorMat, false, true); // Quarto André lower (x=467..855, z=182..384)
+  addBox(edicG, 2.64, 0.08, 2.22, ex(993), yFloor - 0.02, ez(131), woodFloorMat, false, true); // Gilvana (x=861..1125, z=20..242)
+  addBox(edicG, 3.64, 0.08, 1.38, ex(1044), yFloor - 0.02, ez(315), bathTileMat, false, true); // Banheiros 2,4 + 2,0 m² (x=862..1226, z=246..384)
+  addBox(edicG, 2.68, 0.08, 2.22, ex(1266), yFloor - 0.02, ez(131), porcelainFloorMat, false, true); // Lavanderia upper (x=1132..1400, z=20..242)
+  addBox(edicG, 1.66, 0.08, 1.4, ex(1317), yFloor - 0.02, ez(314), porcelainFloorMat, false, true); // Lavanderia lower (x=1234..1400, z=244..384)
 
-  // Exterior walls of Edícula (North, West, East solid; South has 2 door+window openings)
+  // Exterior walls of Edícula (trimmed cleanly at corners)
   addWallWithOpeningsX(edicG, yFloor, eH, ez(10), ex(0), ex(1420), [], 0.2, 'north');
-  addWallWithOpeningsZ(edicG, yFloor, eH, ex(10), ez(0), ez(404), [], 0.2, 'west');
-  addWallWithOpeningsZ(edicG, yFloor, eH, ex(1410), ez(0), ez(404), [], 0.2, 'east');
+  addWallWithOpeningsZ(edicG, yFloor, eH, ex(10), ez(20.5), ez(383.5), [], 0.2, 'west');
+  addWallWithOpeningsZ(edicG, yFloor, eH, ex(1410), ez(20.5), ez(383.5), [], 0.2, 'east');
   addWallWithOpeningsX(
     edicG,
     yFloor,
@@ -1034,10 +1058,8 @@ export function buildBellevueScene(): PropertySceneHandle {
     ex(0),
     ex(1420),
     [
-      // Escritório Eugenio: porta + janela conjugada (x=140..326)
       { a: ex(140), b: ex(233), y0: 0.0, y1: 2.15, glass: true },
       { a: ex(233), b: ex(326), y0: 0.9, y1: 2.15, glass: true },
-      // Quarto André: porta + janela conjugada (x=597..785)
       { a: ex(597), b: ex(691), y0: 0.0, y1: 2.15, glass: true },
       { a: ex(691), b: ex(785), y0: 0.9, y1: 2.15, glass: true },
     ],
@@ -1045,63 +1067,56 @@ export function buildBellevueScene(): PropertySceneHandle {
     'south'
   );
 
-  // Interior Partitions of Edícula (exact Revit plan)
-  // Banheiro 1,5 m² (opens into Escritório Eugenio at z=91..167)
+  // Interior Partitions of Edícula (trimmed 0.5cm from perpendicular faces -> zero z-fighting)
   addWallWithOpeningsZ(
     edicG,
     yFloor,
     eH,
     ex(430),
-    ez(18),
-    ez(185),
+    ez(20.5),
+    ez(175),
     [{ a: ez(91), b: ez(167), y0: 0, y1: 2.1 }], // Porta Escritório -> 1,5 m²
     0.13,
     false
   );
-  addWallWithOpeningsZ(edicG, yFloor, eH, ex(535), ez(18), ez(185), [], 0.13, false);
-  addWallWithOpeningsX(edicG, yFloor, eH, ez(182), ex(424), ex(540), [], 0.13, false);
-  // Divider Escritório Eugenio / Quarto André below 1,5 m²
-  addWallWithOpeningsZ(edicG, yFloor, eH, ex(463), ez(182), ez(386), [], 0.14, false);
+  addWallWithOpeningsZ(edicG, yFloor, eH, ex(535), ez(20.5), ez(175), [], 0.13, false);
+  addWallWithOpeningsX(edicG, yFloor, eH, ez(182), ex(424), ex(541), [], 0.13, false);
+  addWallWithOpeningsZ(edicG, yFloor, eH, ex(463), ez(189), ez(383.5), [], 0.14, false);
 
-  // Divider Quarto André / (Gilvana + Banheiro 2,4 m²): door into 2,4 m² at z=300..374
   addWallWithOpeningsZ(
     edicG,
     yFloor,
     eH,
     ex(858),
-    ez(18),
-    ez(386),
+    ez(20.5),
+    ez(383.5),
     [{ a: ez(300), b: ez(374), y0: 0, y1: 2.1 }], // Porta Quarto André -> Banheiro 2,4 m²
     0.14,
     false
   );
 
-  // Horizontal wall separating Gilvana from Banheiros 2,4 m² & 2,0 m²
-  addWallWithOpeningsX(edicG, yFloor, eH, ez(244), ex(858), ex(1132), [], 0.13, false);
-  // Divider between Banheiro 2,4 m² and Banheiro 2,0 m²
-  addWallWithOpeningsZ(edicG, yFloor, eH, ex(1054), ez(244), ez(386), [], 0.13, false);
+  addWallWithOpeningsX(edicG, yFloor, eH, ez(244), ex(865.5), ex(1121), [], 0.13, false);
+  addWallWithOpeningsZ(edicG, yFloor, eH, ex(1054), ez(251), ez(383.5), [], 0.13, false);
 
-  // Divider Gilvana / Lavanderia: door from Lavanderia into Gilvana at z=154..234
   addWallWithOpeningsZ(
     edicG,
     yFloor,
     eH,
     ex(1128),
-    ez(18),
-    ez(244),
+    ez(20.5),
+    ez(237),
     [{ a: ez(154), b: ez(234), y0: 0, y1: 2.1 }], // Porta Lavanderia -> Gilvana
     0.13,
     false
   );
 
-  // Banheiro 2,0 m² / Lavanderia: right solid wall at x=1230, door on top wall z=244 (x=1135..1215)
-  addWallWithOpeningsZ(edicG, yFloor, eH, ex(1230), ez(244), ez(386), [], 0.13, false);
+  addWallWithOpeningsZ(edicG, yFloor, eH, ex(1230), ez(251), ez(383.5), [], 0.13, false);
   addWallWithOpeningsX(
     edicG,
     yFloor,
     eH,
     ez(244),
-    ex(1128),
+    ex(1121.5),
     ex(1236),
     [{ a: ex(1135), b: ex(1215), y0: 0, y1: 2.1 }], // Porta Lavanderia -> Banheiro 2,0 m²
     0.13,
