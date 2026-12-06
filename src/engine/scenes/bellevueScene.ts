@@ -684,17 +684,21 @@ export function buildBellevueScene(): PropertySceneHandle {
   const mx = (cm: number): number => px0 + cm / 100;
   const mz = (cm: number): number => pz0 + cm / 100;
 
-  // Room Floors
-  addBox(casaG, 4.35, 0.08, 4.2, mx(222), yFloor - 0.02, mz(220), woodFloorMat, false, true); // Suíte
-  addBox(casaG, 4.45, 0.08, 3.6, mx(667), yFloor - 0.02, mz(190), woodFloorMat, false, true); // Quarto 1
-  addBox(casaG, 4.2, 0.08, 3.0, mx(1100), yFloor - 0.02, mz(160), woodFloorMat, false, true); // Quarto 2
-  addBox(casaG, 2.0, 0.08, 3.05, mx(290), yFloor - 0.02, mz(580), bathTileMat, false, true); // Banho Suíte
-  addBox(casaG, 3.15, 0.08, 1.5, mx(1152), yFloor - 0.02, mz(380), bathTileMat, false, true); // Banheiro Social
-  addBox(casaG, 5.75, 0.08, 1.15, mx(680), yFloor - 0.02, mz(422), porcelainFloorMat, false, true); // Corredor
-  addBox(casaG, 7.25, 0.08, 4.65, mx(752), yFloor - 0.02, mz(702), porcelainFloorMat, false, true); // Sala
-  addBox(casaG, 3.55, 0.08, 2.75, mx(1132), yFloor - 0.02, mz(600), porcelainFloorMat, false, true); // Cozinha
+  // Room Floors — fitted accurately to the Revit architectural floorplan (1320 x 940 cm)
+  addBox(casaG, 4.3, 0.08, 4.3, mx(225), yFloor - 0.02, mz(225), woodFloorMat, false, true); // Suíte (16,5 m²)
+  addBox(casaG, 4.4, 0.08, 3.6, mx(670), yFloor - 0.02, mz(190), woodFloorMat, false, true); // Quarto Pedro (14,5 m²)
+  addBox(casaG, 4.1, 0.08, 2.95, mx(1100), yFloor - 0.02, mz(160), woodFloorMat, false, true); // Quarto Mariana (11,7 m²)
+  addBox(casaG, 1.0, 0.08, 0.75, mx(948), yFloor - 0.02, mz(338), woodFloorMat, false, true); // Hall entrada Q. Mariana
+  addBox(casaG, 1.7, 0.08, 3.7, mx(195), yFloor - 0.02, mz(555), bathTileMat, false, true); // Banho Suíte (5,5 m²)
+  addBox(casaG, 3.1, 0.08, 1.15, mx(1152), yFloor - 0.02, mz(364), bathTileMat, false, true); // Banheiro Social (upper)
+  addBox(casaG, 2.15, 0.08, 0.75, mx(1102), yFloor - 0.02, mz(445), bathTileMat, false, true); // Banheiro Social (lower)
+  addBox(casaG, 7.1, 0.08, 1.15, mx(640), yFloor - 0.02, mz(422), porcelainFloorMat, false, true); // Corredor + Hall Suíte
+  addBox(casaG, 7.25, 0.08, 4.55, mx(572), yFloor - 0.02, mz(705), porcelainFloorMat, false, true); // Sala (28,5 m²)
+  addBox(casaG, 2.75, 0.08, 2.55, mx(1072), yFloor - 0.02, mz(605), porcelainFloorMat, false, true); // Cozinha (9 m²)
+  addBox(casaG, 1.85, 0.08, 2.05, mx(1025), yFloor - 0.02, mz(830), porcelainFloorMat, false, true); // Hall Cozinha (175 cm)
 
-  // Exterior Walls of Casa Principal (Red outside, White inside)
+  // Exterior Walls of Casa Principal (Red outside, White inside — exact Revit dimensions)
+  // North facade (z = 10, x = 0..1320)
   addWallWithOpeningsX(
     casaG,
     yFloor,
@@ -703,206 +707,215 @@ export function buildBellevueScene(): PropertySceneHandle {
     mx(0),
     mx(1320),
     [
-      { a: mx(135), b: mx(315), y0: 0.95, y1: 2.25, glass: true }, // Janela Suíte
-      { a: mx(575), b: mx(755), y0: 0.95, y1: 2.25, glass: true }, // Janela Quarto 1
-      { a: mx(1015), b: mx(1195), y0: 0.95, y1: 2.25, glass: true }, // Janela Quarto 2
+      { a: mx(137), b: mx(325), y0: 0.95, y1: 2.25, glass: true }, // Janela Suíte
+      { a: mx(574), b: mx(763), y0: 0.95, y1: 2.25, glass: true }, // Janela Quarto Pedro
+      { a: mx(1007), b: mx(1195), y0: 0.95, y1: 2.25, glass: true }, // Janela Quarto Mariana
     ],
     0.2,
     'north'
   );
 
-  addWallWithOpeningsZ(casaG, yFloor, hH, mx(10), mz(0), mz(435), [], 0.2, 'west');
-  addWallWithOpeningsX(casaG, yFloor, hH, mz(430), mx(0), mx(195), [], 0.2, 'south');
+  // West facade (stepped: Suíte -> Banho Suíte -> Sala)
+  addWallWithOpeningsZ(casaG, yFloor, hH, mx(10), mz(0), mz(450), [], 0.2, 'west');
+  addWallWithOpeningsX(casaG, yFloor, hH, mz(440), mx(0), mx(120), [], 0.2, 'south');
+  addWallWithOpeningsZ(casaG, yFloor, hH, mx(110), mz(430), mz(745), [], 0.2, 'west');
+  addWallWithOpeningsX(casaG, yFloor, hH, mz(735), mx(100), mx(220), [], 0.2, 'south');
   addWallWithOpeningsZ(
     casaG,
     yFloor,
     hH,
-    mx(190),
-    mz(430),
-    mz(735),
-    [{ a: mz(535), b: mz(635), y0: 1.45, y1: 2.25, glass: true }], // Janela Banho Suíte
-    0.2,
-    'west'
-  );
-  addWallWithOpeningsX(casaG, yFloor, hH, mz(730), mx(190), mx(395), [], 0.2, 'south');
-  addWallWithOpeningsZ(
-    casaG,
-    yFloor,
-    hH,
-    mx(390),
-    mz(730),
+    mx(210),
+    mz(725),
     mz(940),
-    [{ a: mz(770), b: mz(890), y0: 0.9, y1: 2.25, glass: true }], // Janela lateral Sala
+    [{ a: mz(781), b: mz(885), y0: 0.9, y1: 2.25, glass: true }], // Janela lateral Sala
     0.2,
     'west'
   );
 
-  // Bottom exterior wall (local +Z, facing Quadra / Rua Bellevue)
+  // South facade (local +Z, facing Quadra / Rua Bellevue: x = 200..1120)
   addWallWithOpeningsX(
     casaG,
     yFloor,
     hH,
     mz(930),
-    mx(390),
-    mx(1125),
-    [
-      { a: mx(455), b: mx(735), y0: 0.04, y1: 2.3, glass: true }, // Porta de correr Sala -> Varanda/Quadra
-      { a: mx(810), b: mx(1055), y0: 0.85, y1: 2.3, glass: true }, // Janelão Sala
-    ],
+    mx(200),
+    mx(1120),
+    [{ a: mx(523), b: mx(711), y0: 0.04, y1: 2.3, glass: true }], // Porta de correr Sala -> Varanda/Quadra
     0.2,
     'south'
   );
-  // Right exterior wall (local +X, facing East stone corridor & palms)
+
+  // East facade (stepped: Quarto Mariana + Banheiro -> Cozinha -> Hall Cozinha)
+  addWallWithOpeningsZ(casaG, yFloor, hH, mx(1310), mz(0), mz(430), [], 0.2, 'east');
+  addWallWithOpeningsX(casaG, yFloor, hH, mz(420), mx(1200), mx(1320), [], 0.2, 'south');
   addWallWithOpeningsZ(
     casaG,
     yFloor,
     hH,
-    mx(1310),
-    mz(0),
+    mx(1210),
+    mz(410),
     mz(745),
-    [
-      { a: mz(85), b: mz(225), y0: 0.95, y1: 2.25, glass: true }, // Janela Quarto 2
-      { a: mz(340), b: mz(415), y0: 1.5, y1: 2.25, glass: true }, // Janela Banheiro Social
-      { a: mz(525), b: mz(675), y0: 1.05, y1: 2.2, glass: true }, // Janela Cozinha
-    ],
+    [{ a: mz(505), b: mz(708), y0: 1.05, y1: 2.2, glass: true }], // Janelão Cozinha
     0.2,
     'east'
   );
-  // Kitchen bottom exterior wall
-  addWallWithOpeningsX(
-    casaG,
-    yFloor,
-    hH,
-    mz(735),
-    mx(1115),
-    mx(1320),
-    [{ a: mx(1145), b: mx(1235), y0: 0.0, y1: 2.18, glass: true }], // Porta Cozinha -> Varanda
-    0.2,
-    'south'
-  );
+  addWallWithOpeningsX(casaG, yFloor, hH, mz(735), mx(1100), mx(1220), [], 0.2, 'south');
   addWallWithOpeningsZ(
     casaG,
     yFloor,
     hH,
-    mx(1115),
-    mz(735),
+    mx(1110),
+    mz(725),
     mz(940),
-    [{ a: mz(775), b: mz(875), y0: 0.04, y1: 2.25, glass: true }], // Abertura Sala -> Varanda
+    [{ a: mz(752), b: mz(850), y0: 0.0, y1: 2.15 }], // Porta externa Cozinha -> Varanda Leste
     0.2,
     'east'
   );
 
-  // Interior Partitions of Casa Principal
-  addWallWithOpeningsZ(casaG, yFloor, hH, mx(445), mz(20), mz(375), [], 0.15, false);
-  addWallWithOpeningsZ(casaG, yFloor, hH, mx(890), mz(20), mz(375), [], 0.15, false);
-  addWallWithOpeningsX(
-    casaG,
-    yFloor,
-    hH,
-    mz(430),
-    mx(195),
-    mx(445),
-    [
-      { a: mx(225), b: mx(305), y0: 0, y1: 2.15 },
-      { a: mx(355), b: mx(435), y0: 0, y1: 2.15 },
-    ],
-    0.15,
-    false
-  );
-  addWallWithOpeningsX(
-    casaG,
-    yFloor,
-    hH,
-    mz(370),
-    mx(445),
-    mx(895),
-    [{ a: mx(465), b: mx(548), y0: 0, y1: 2.15 }],
-    0.15,
-    false
-  );
-  addWallWithOpeningsX(
-    casaG,
-    yFloor,
-    hH,
-    mz(305),
-    mx(890),
-    mx(1300),
-    [{ a: mx(905), b: mx(985), y0: 0, y1: 2.15 }],
-    0.15,
-    false
-  );
+  // Interior Partitions of Casa Principal (exact Revit layout)
+  // Suíte / Quarto Pedro divider (extends to z=385, with Suíte entry door at z=385..465)
   addWallWithOpeningsZ(
     casaG,
     yFloor,
     hH,
-    mx(995),
-    mz(305),
-    mz(460),
-    [{ a: mz(345), b: mz(425), y0: 0, y1: 2.15 }],
+    mx(447.5),
+    mz(20),
+    mz(478),
+    [{ a: mz(385), b: mz(465), y0: 0, y1: 2.15 }], // Porta da Suíte (abre para dentro da Suíte)
     0.15,
     false
   );
-  addWallWithOpeningsX(casaG, yFloor, hH, mz(460), mx(995), mx(1300), [], 0.15, false);
-  addWallWithOpeningsZ(casaG, yFloor, hH, mx(390), mz(430), mz(730), [], 0.15, false);
-  addWallWithOpeningsX(
-    casaG,
-    yFloor,
-    hH,
-    mz(475),
-    mx(390),
-    mx(955),
-    [
-      { a: mx(398), b: mx(520), y0: 0, y1: 2.25 },
-      { a: mx(825), b: mx(948), y0: 0, y1: 2.25 },
-    ],
-    0.15,
-    false
-  );
+  // Quarto Pedro / Quarto Mariana divider
+  addWallWithOpeningsZ(casaG, yFloor, hH, mx(892.5), mz(20), mz(372), [], 0.15, false);
+
+  // Suíte / Banho Suíte upper corner walls (recess nib at x=90 + top wall z=366)
+  addWallWithOpeningsZ(casaG, yFloor, hH, mx(90), mz(360), mz(440), [], 0.12, false);
+  addWallWithOpeningsX(casaG, yFloor, hH, mz(366), mx(84), mx(300), [], 0.12, false);
+  // Short nib above Suíte entry door (x=384..455) leaving open passage x=300..384 into Suíte
+  addWallWithOpeningsX(casaG, yFloor, hH, mz(366), mx(384), mx(455), [], 0.12, false);
+
+  // Banho Suíte right wall (doorway at z=385..465 from Suíte hall into Banho Suíte, solid below along Sala)
   addWallWithOpeningsZ(
     casaG,
     yFloor,
     hH,
-    mx(955),
-    mz(475),
+    mx(282),
+    mz(366),
     mz(740),
-    [{ a: mz(525), b: mz(675), y0: 0, y1: 2.25 }],
-    0.15,
+    [{ a: mz(385), b: mz(465), y0: 0, y1: 2.15 }], // Porta Banho Suíte
+    0.14,
+    false
+  );
+  // Banho Suíte bottom interior wall segment (x=215..288)
+  addWallWithOpeningsX(casaG, yFloor, hH, mz(735), mx(215), mx(288), [], 0.15, false);
+
+  // Quarto Pedro / Corredor horizontal wall (door at left x=460..538)
+  addWallWithOpeningsX(
+    casaG,
+    yFloor,
+    hH,
+    mz(366),
+    mx(455),
+    mx(900),
+    [{ a: mx(460), b: mx(538), y0: 0, y1: 2.15 }], // Porta Quarto Pedro
+    0.14,
     false
   );
 
-  // Interior Furniture of Casa Principal
-  // 1. Sala
-  addBox(casaG, 2.75, 0.42, 0.92, mx(605), yFloor + 0.21, mz(865), sofaMat);
-  addBox(casaG, 2.75, 0.44, 0.22, mx(605), yFloor + 0.56, mz(900), sofaMat);
-  addBox(casaG, 0.78, 0.45, 0.78, mx(445), yFloor + 0.23, mz(585), greenChairMat);
-  addBox(casaG, 0.78, 0.45, 0.78, mx(445), yFloor + 0.23, mz(695), greenChairMat);
-  addBox(casaG, 1.8, 0.52, 0.42, mx(665), yFloor + 0.26, mz(505), mediumWoodMat);
-  addBox(casaG, 1.3, 0.74, 0.06, mx(665), yFloor + 1.05, mz(490), darkMetalMat);
+  // Quarto Mariana door along corridor (x=900..994 at z=366) + wall separating Q. Mariana from Banheiro (z=306)
+  addWallWithOpeningsX(
+    casaG,
+    yFloor,
+    hH,
+    mz(366),
+    mx(900),
+    mx(1000),
+    [{ a: mx(908), b: mx(988), y0: 0, y1: 2.15 }], // Porta Quarto Mariana
+    0.14,
+    false
+  );
+  addWallWithOpeningsX(casaG, yFloor, hH, mz(306), mx(994), mx(1300), [], 0.15, false);
+
+  // Banheiro Social (4 m²): lavabo entry at x=998 (door z=375..455) + inner divider at x=1104 (door z=375..445)
+  addWallWithOpeningsZ(
+    casaG,
+    yFloor,
+    hH,
+    mx(998),
+    mz(306),
+    mz(478),
+    [{ a: mz(375), b: mz(455), y0: 0, y1: 2.15 }], // Entrada Banheiro Social (90 cm lavabo)
+    0.14,
+    false
+  );
+  addWallWithOpeningsZ(
+    casaG,
+    yFloor,
+    hH,
+    mx(1104),
+    mz(306),
+    mz(478),
+    [{ a: mz(375), b: mz(445), y0: 0, y1: 2.15 }], // Passagem Lavabo -> Box Banheiro
+    0.14,
+    false
+  );
+
+  // Corredor / Sala & Banheiro / Cozinha horizontal wall (z=478)
+  // Left solid segment (x=282..585, TV wall), WIDE OPEN passage (x=585..830), right segment (x=830..1205)
+  addWallWithOpeningsX(casaG, yFloor, hH, mz(478), mx(282), mx(585), [], 0.15, false);
+  addWallWithOpeningsX(casaG, yFloor, hH, mz(478), mx(830), mx(1205), [], 0.15, false);
+
+  // Sala / Cozinha vertical wall (x=935, z=478..930):
+  // Wide sliding glass opening (z=523..720) + solid pier (720..762) + wide open doorway (762..861) + south pier (861..930)
+  addWallWithOpeningsZ(
+    casaG,
+    yFloor,
+    hH,
+    mx(935),
+    mz(478),
+    mz(930),
+    [
+      { a: mz(523), b: mz(720), y0: 0.04, y1: 2.25, glass: true }, // Porta/janela de correr Sala <-> Cozinha
+      { a: mz(762), b: mz(861), y0: 0, y1: 2.25 }, // Passagem aberta Sala <-> Hall Cozinha
+    ],
+    0.18,
+    false
+  );
+
+  // Interior Furniture of Casa Principal (matching Revit floorplan)
+  // 1. Sala (28,5 m²)
+  addBox(casaG, 2.75, 0.42, 0.92, mx(480), yFloor + 0.21, mz(862), sofaMat);
+  addBox(casaG, 2.75, 0.44, 0.22, mx(480), yFloor + 0.56, mz(898), sofaMat);
+  addBox(casaG, 0.78, 0.45, 0.78, mx(335), yFloor + 0.23, mz(605), greenChairMat);
+  addBox(casaG, 0.78, 0.45, 0.78, mx(335), yFloor + 0.23, mz(705), greenChairMat);
+  addBox(casaG, 1.45, 0.52, 0.38, mx(470), yFloor + 0.26, mz(505), mediumWoodMat);
+  addBox(casaG, 1.25, 0.72, 0.06, mx(470), yFloor + 1.05, mz(490), darkMetalMat);
   // Dining table + 6 chairs
-  addBox(casaG, 1.05, 0.07, 1.95, mx(840), yFloor + 0.76, mz(695), mediumWoodMat);
-  addBox(casaG, 0.14, 0.74, 1.2, mx(840), yFloor + 0.37, mz(695), darkWoodMat);
+  addBox(casaG, 1.05, 0.07, 1.95, mx(775), yFloor + 0.76, mz(675), mediumWoodMat);
+  addBox(casaG, 0.14, 0.74, 1.2, mx(775), yFloor + 0.37, mz(675), darkWoodMat);
   [-0.55, 0, 0.55].forEach((dz) => {
-    addBox(casaG, 0.42, 0.46, 0.42, mx(775), yFloor + 0.23, mz(695) + dz, mediumWoodMat);
-    addBox(casaG, 0.42, 0.46, 0.42, mx(905), yFloor + 0.23, mz(695) + dz, mediumWoodMat);
+    addBox(casaG, 0.42, 0.46, 0.42, mx(710), yFloor + 0.23, mz(675) + dz, mediumWoodMat);
+    addBox(casaG, 0.42, 0.46, 0.42, mx(840), yFloor + 0.23, mz(675) + dz, mediumWoodMat);
   });
-  // 2. Suíte
+  // 2. Suíte (16,5 m²)
   addBed(casaG, mx(130), yFloor, mz(200), 1.65, 2.05, Math.PI / 2, bedSheetOliveMat);
-  addBox(casaG, 0.45, 0.52, 0.45, mx(45), yFloor + 0.26, mz(85), darkWoodMat);
-  addBox(casaG, 0.45, 0.52, 0.45, mx(45), yFloor + 0.26, mz(315), darkWoodMat);
-  addBox(casaG, 0.58, 2.4, 2.45, mx(408), yFloor + 1.2, mz(165), wardrobeMat);
-  // 3. Quarto 1
-  addBed(casaG, mx(685), yFloor, mz(255), 1.15, 1.95, Math.PI, bedSheetBlueMat);
-  addBox(casaG, 0.58, 2.35, 2.25, mx(485), yFloor + 1.18, mz(155), wardrobeMat);
-  addBox(casaG, 1.45, 0.75, 0.55, mx(715), yFloor + 0.38, mz(55), mediumWoodMat);
-  // 4. Quarto 2
-  addBed(casaG, mx(1175), yFloor, mz(225), 1.05, 1.9, -Math.PI / 2, bedSheetBlueMat);
+  addBox(casaG, 0.45, 0.52, 0.45, mx(48), yFloor + 0.26, mz(75), darkWoodMat);
+  addBox(casaG, 0.45, 0.52, 0.45, mx(48), yFloor + 0.26, mz(325), darkWoodMat);
+  addBox(casaG, 0.55, 2.4, 2.45, mx(408), yFloor + 1.2, mz(165), wardrobeMat);
+  // 3. Quarto Pedro (14,5 m²)
+  addBed(casaG, mx(675), yFloor, mz(255), 1.15, 1.95, Math.PI, bedSheetBlueMat);
+  addBox(casaG, 0.55, 2.35, 2.25, mx(485), yFloor + 1.18, mz(155), wardrobeMat);
+  addBox(casaG, 1.45, 0.75, 0.55, mx(745), yFloor + 0.38, mz(55), mediumWoodMat);
+  addBox(casaG, 0.65, 0.52, 0.48, mx(585), yFloor + 0.26, mz(330), darkWoodMat);
+  // 4. Quarto Mariana (11,7 m²)
+  addBed(casaG, mx(1175), yFloor, mz(245), 1.0, 1.9, -Math.PI / 2, bedSheetBlueMat);
   addBox(casaG, 0.55, 2.35, 2.15, mx(928), yFloor + 1.18, mz(145), wardrobeMat);
-  // 5. Cozinha
-  addBox(casaG, 0.65, 0.9, 2.35, mx(1265), yFloor + 0.45, mz(595), graniteMat);
-  addBox(casaG, 0.72, 1.85, 0.72, mx(1015), yFloor + 0.92, mz(520), silverMetalMat);
+  // 5. Cozinha (9 m²)
+  addBox(casaG, 0.62, 0.9, 2.25, mx(1168), yFloor + 0.45, mz(600), graniteMat);
+  addBox(casaG, 0.7, 1.85, 0.7, mx(982), yFloor + 0.92, mz(525), silverMetalMat);
   // 6. Banho Suíte & Banheiro Social vanities
-  addBox(casaG, 0.55, 0.85, 1.35, mx(350), yFloor + 0.42, mz(590), graniteMat);
-  addBox(casaG, 1.1, 0.85, 0.5, mx(1135), yFloor + 0.42, mz(425), graniteMat);
+  addBox(casaG, 0.52, 0.85, 1.35, mx(246), yFloor + 0.42, mz(590), graniteMat);
+  addBox(casaG, 0.85, 0.85, 0.48, mx(1050), yFloor + 0.42, mz(340), graniteMat);
 
   // Exterior patio furniture
   addBox(casaG, 0.55, 0.48, 1.8, mx(1355), 0.46, hZ - 1.2, mediumWoodMat);
@@ -992,108 +1005,123 @@ export function buildBellevueScene(): PropertySceneHandle {
   casaG.add(wtTank);
   addBox(casaG, 3.8, 0.22, 0.45, wtX - 2.0, 4.85, wtZ, silverMetalMat);
 
-  // --- ZONE 2: CASA DOS FUNDOS / EDÍCULA (14,20 m x 4,40 m) ---
+  // --- ZONE 2: CASA DOS FUNDOS / EDÍCULA (14,20 m x 4,04 m — exact Revit plan) ---
   const edicG = zoneGroups.edicula;
   const ex0 = -8.1;
-  const ez0 = -18.0;
+  const ez0 = -17.8;
   const eH = 2.85;
   const ex = (cm: number): number => ex0 + cm / 100;
   const ez = (cm: number): number => ez0 + cm / 100;
 
   // Room floors inside Edícula
-  addBox(edicG, 4.35, 0.08, 4.2, ex(225), yFloor - 0.02, ez(220), woodFloorMat, false, true);
-  addBox(edicG, 4.0, 0.08, 4.2, ex(645), yFloor - 0.02, ez(220), woodFloorMat, false, true);
-  addBox(edicG, 2.65, 0.08, 2.45, ex(978), yFloor - 0.02, ez(135), woodFloorMat, false, true);
-  addBox(edicG, 2.65, 0.08, 1.75, ex(978), yFloor - 0.02, ez(340), bathTileMat, false, true);
-  addBox(edicG, 3.0, 0.08, 4.2, ex(1260), yFloor - 0.02, ez(220), porcelainFloorMat, false, true);
+  addBox(edicG, 4.45, 0.08, 3.85, ex(235), yFloor - 0.02, ez(202), woodFloorMat, false, true); // Escritório Eugenio (15,0 m²)
+  addBox(edicG, 1.05, 0.08, 1.68, ex(482), yFloor - 0.02, ez(100), bathTileMat, false, true); // Banheiro 1,5 m²
+  addBox(edicG, 3.9, 0.08, 3.85, ex(660), yFloor - 0.02, ez(202), woodFloorMat, false, true); // Quarto André (12,5 m²)
+  addBox(edicG, 2.65, 0.08, 2.28, ex(992), yFloor - 0.02, ez(130), woodFloorMat, false, true); // Gilvana (5,5 m²)
+  addBox(edicG, 3.68, 0.08, 1.48, ex(1042), yFloor - 0.02, ez(316), bathTileMat, false, true); // Banheiros 2,4 m² + 2,0 m²
+  addBox(edicG, 2.75, 0.08, 2.28, ex(1265), yFloor - 0.02, ez(130), porcelainFloorMat, false, true); // Lavanderia (upper)
+  addBox(edicG, 1.72, 0.08, 1.52, ex(1316), yFloor - 0.02, ez(316), porcelainFloorMat, false, true); // Lavanderia (lower)
 
-  // Exterior walls of Edícula
+  // Exterior walls of Edícula (North, West, East solid; South has 2 door+window openings)
+  addWallWithOpeningsX(edicG, yFloor, eH, ez(10), ex(0), ex(1420), [], 0.2, 'north');
+  addWallWithOpeningsZ(edicG, yFloor, eH, ex(10), ez(0), ez(404), [], 0.2, 'west');
+  addWallWithOpeningsZ(edicG, yFloor, eH, ex(1410), ez(0), ez(404), [], 0.2, 'east');
   addWallWithOpeningsX(
     edicG,
     yFloor,
     eH,
-    ez(10),
-    ex(0),
-    ex(1420),
-    [{ a: ex(1210), b: ex(1340), y0: 1.15, y1: 2.15, glass: true }],
-    0.2,
-    'north'
-  );
-  addWallWithOpeningsZ(edicG, yFloor, eH, ex(10), ez(0), ez(440), [], 0.2, 'west');
-  addWallWithOpeningsZ(edicG, yFloor, eH, ex(1410), ez(0), ez(440), [], 0.2, 'east');
-  addWallWithOpeningsX(
-    edicG,
-    yFloor,
-    eH,
-    ez(430),
+    ez(394),
     ex(0),
     ex(1420),
     [
-      { a: ex(105), b: ex(195), y0: 0.0, y1: 2.15, glass: true },
-      { a: ex(235), b: ex(385), y0: 0.9, y1: 2.15, glass: true },
-      { a: ex(555), b: ex(645), y0: 0.0, y1: 2.15, glass: true },
-      { a: ex(680), b: ex(815), y0: 0.9, y1: 2.15, glass: true },
-      { a: ex(895), b: ex(975), y0: 0.0, y1: 2.12 },
-      { a: ex(1255), b: ex(1355), y0: 0.0, y1: 2.15, glass: true },
+      // Escritório Eugenio: porta + janela conjugada (x=140..326)
+      { a: ex(140), b: ex(233), y0: 0.0, y1: 2.15, glass: true },
+      { a: ex(233), b: ex(326), y0: 0.9, y1: 2.15, glass: true },
+      // Quarto André: porta + janela conjugada (x=597..785)
+      { a: ex(597), b: ex(691), y0: 0.0, y1: 2.15, glass: true },
+      { a: ex(691), b: ex(785), y0: 0.9, y1: 2.15, glass: true },
     ],
     0.2,
     'south'
   );
 
-  // Interior Partitions of Edícula
+  // Interior Partitions of Edícula (exact Revit plan)
+  // Banheiro 1,5 m² (opens into Escritório Eugenio at z=91..167)
   addWallWithOpeningsZ(
     edicG,
     yFloor,
     eH,
-    ex(445),
-    ez(20),
-    ez(425),
-    [{ a: ez(55), b: ez(130), y0: 0, y1: 2.1 }],
-    0.15,
+    ex(430),
+    ez(18),
+    ez(185),
+    [{ a: ez(91), b: ez(167), y0: 0, y1: 2.1 }], // Porta Escritório -> 1,5 m²
+    0.13,
     false
   );
-  addWallWithOpeningsZ(edicG, yFloor, eH, ex(545), ez(20), ez(185), [], 0.15, false);
-  addWallWithOpeningsX(edicG, yFloor, eH, ez(185), ex(445), ex(545), [], 0.15, false);
-  addWallWithOpeningsZ(edicG, yFloor, eH, ex(845), ez(20), ez(425), [], 0.15, false);
+  addWallWithOpeningsZ(edicG, yFloor, eH, ex(535), ez(18), ez(185), [], 0.13, false);
+  addWallWithOpeningsX(edicG, yFloor, eH, ez(182), ex(424), ex(540), [], 0.13, false);
+  // Divider Escritório Eugenio / Quarto André below 1,5 m²
+  addWallWithOpeningsZ(edicG, yFloor, eH, ex(463), ez(182), ez(386), [], 0.14, false);
+
+  // Divider Quarto André / (Gilvana + Banheiro 2,4 m²): door into 2,4 m² at z=300..374
+  addWallWithOpeningsZ(
+    edicG,
+    yFloor,
+    eH,
+    ex(858),
+    ez(18),
+    ez(386),
+    [{ a: ez(300), b: ez(374), y0: 0, y1: 2.1 }], // Porta Quarto André -> Banheiro 2,4 m²
+    0.14,
+    false
+  );
+
+  // Horizontal wall separating Gilvana from Banheiros 2,4 m² & 2,0 m²
+  addWallWithOpeningsX(edicG, yFloor, eH, ez(244), ex(858), ex(1132), [], 0.13, false);
+  // Divider between Banheiro 2,4 m² and Banheiro 2,0 m²
+  addWallWithOpeningsZ(edicG, yFloor, eH, ex(1054), ez(244), ez(386), [], 0.13, false);
+
+  // Divider Gilvana / Lavanderia: door from Lavanderia into Gilvana at z=154..234
+  addWallWithOpeningsZ(
+    edicG,
+    yFloor,
+    eH,
+    ex(1128),
+    ez(18),
+    ez(244),
+    [{ a: ez(154), b: ez(234), y0: 0, y1: 2.1 }], // Porta Lavanderia -> Gilvana
+    0.13,
+    false
+  );
+
+  // Banheiro 2,0 m² / Lavanderia: right solid wall at x=1230, door on top wall z=244 (x=1135..1215)
+  addWallWithOpeningsZ(edicG, yFloor, eH, ex(1230), ez(244), ez(386), [], 0.13, false);
   addWallWithOpeningsX(
     edicG,
     yFloor,
     eH,
-    ez(255),
-    ex(845),
-    ex(1115),
-    [{ a: ex(865), b: ex(945), y0: 0, y1: 2.12 }],
-    0.15,
-    false
-  );
-  addWallWithOpeningsZ(edicG, yFloor, eH, ex(1115), ez(20), ez(425), [], 0.15, false);
-  addWallWithOpeningsZ(edicG, yFloor, eH, ex(1235), ez(255), ez(425), [], 0.15, false);
-  addWallWithOpeningsX(
-    edicG,
-    yFloor,
-    eH,
-    ez(255),
-    ex(1115),
-    ex(1240),
-    [{ a: ex(1140), b: ex(1215), y0: 0, y1: 2.1 }],
-    0.15,
+    ez(244),
+    ex(1128),
+    ex(1236),
+    [{ a: ex(1135), b: ex(1215), y0: 0, y1: 2.1 }], // Porta Lavanderia -> Banheiro 2,0 m²
+    0.13,
     false
   );
 
   // Interior Furniture of Casa dos Fundos
-  // Escritório
-  addBox(edicG, 2.0, 0.76, 0.85, ex(220), yFloor + 0.38, ez(160), mediumWoodMat);
-  addBox(edicG, 0.56, 0.9, 0.56, ex(220), yFloor + 0.45, ez(95), darkMetalMat);
-  addBox(edicG, 0.42, 2.1, 2.2, ex(45), yFloor + 1.05, ez(215), mediumWoodMat);
-  // Quarto 3
-  addBed(edicG, ex(685), yFloor, ez(135), 1.35, 1.95, 0, bedSheetBlueMat);
-  addBox(edicG, 0.55, 2.25, 1.75, ex(812), yFloor + 1.12, ez(290), wardrobeMat);
-  // Quarto 4
-  addBed(edicG, ex(1005), yFloor, ez(110), 0.95, 1.85, Math.PI / 2, bedSheetOliveMat);
-  addBox(edicG, 0.5, 2.1, 1.1, ex(885), yFloor + 1.05, ez(110), wardrobeMat);
+  // Escritório Eugenio
+  addBox(edicG, 2.0, 0.76, 0.85, ex(220), yFloor + 0.38, ez(150), mediumWoodMat);
+  addBox(edicG, 0.56, 0.9, 0.56, ex(220), yFloor + 0.45, ez(85), darkMetalMat);
+  addBox(edicG, 0.42, 2.1, 2.1, ex(45), yFloor + 1.05, ez(200), mediumWoodMat);
+  // Quarto André
+  addBed(edicG, ex(695), yFloor, ez(130), 1.35, 1.95, 0, bedSheetBlueMat);
+  addBox(edicG, 0.55, 2.25, 1.65, ex(820), yFloor + 1.12, ez(180), wardrobeMat);
+  // Gilvana
+  addBed(edicG, ex(995), yFloor, ez(105), 0.95, 1.85, Math.PI / 2, bedSheetOliveMat);
+  addBox(edicG, 0.5, 2.1, 1.05, ex(892), yFloor + 1.05, ez(110), wardrobeMat);
   // Lavanderia
-  addBox(edicG, 2.25, 0.88, 0.62, ex(1275), yFloor + 0.44, ez(52), graniteMat);
-  addBox(edicG, 0.68, 0.88, 0.66, ex(1165), yFloor + 0.44, ez(165), metalWhiteMat);
+  addBox(edicG, 2.1, 0.88, 0.6, ex(1275), yFloor + 0.44, ez(52), graniteMat);
+  addBox(edicG, 0.66, 0.88, 0.64, ex(1355), yFloor + 0.44, ez(175), metalWhiteMat);
 
   // Edícula Toggleable Roof + Ceiling + Interior Lights + Satellite Dish
   const edicRoofGroup = new THREE.Group();
@@ -1103,25 +1131,25 @@ export function buildBellevueScene(): PropertySceneHandle {
     edicRoofGroup,
     14.1,
     0.1,
-    4.3,
+    3.96,
     -1.0,
     yFloor + eH + 0.03,
-    -15.8,
+    ez(202),
     intCeilingMat,
     true,
     false
   );
-  [ex(225), ex(650), ex(980), ex(1265)].forEach((lx) =>
-    addCeilingLight(edicRoofGroup, lx, yFloor + eH - 0.03, ez(200), 7.5)
+  [ex(225), ex(660), ex(990), ex(1285)].forEach((lx) =>
+    addCeilingLight(edicRoofGroup, lx, yFloor + eH - 0.03, ez(195), 7.5)
   );
   addHippedRoof(
     edicRoofGroup,
     16.0,
-    5.8,
+    5.6,
     1.65,
     -1.0,
     yFloor + eH,
-    -15.8,
+    ez(202),
     colonialRoofMat,
     darkWoodMat,
     'x'
@@ -1450,17 +1478,17 @@ export function buildBellevueScene(): PropertySceneHandle {
     string,
     { pos: [number, number, number]; look: [number, number, number] }
   > = {
-    sala: { pos: [mx(475), 1.68, mz(835)], look: [mx(840), 1.45, mz(645)] },
-    cozinha: { pos: [mx(1025), 1.68, mz(675)], look: [mx(1260), 1.4, mz(580)] },
-    suite: { pos: [mx(345), 1.68, mz(365)], look: [mx(145), 1.35, mz(190)] },
-    banhoSuite: { pos: [mx(265), 1.68, mz(495)], look: [mx(315), 1.38, mz(645)] },
-    quarto1: { pos: [mx(545), 1.68, mz(315)], look: [mx(725), 1.38, mz(145)] },
-    quarto2: { pos: [mx(985), 1.68, mz(245)], look: [mx(1195), 1.35, mz(145)] },
-    escritorio: { pos: [ex(365), 1.68, ez(345)], look: [ex(165), 1.4, ez(165)] },
-    quarto3: { pos: [ex(545), 1.68, ez(345)], look: [ex(720), 1.35, ez(145)] },
-    quarto4: { pos: [ex(905), 1.68, ez(215)], look: [ex(1040), 1.35, ez(110)] },
-    lavanderia: { pos: [ex(1320), 1.68, ez(335)], look: [ex(1235), 1.38, ez(105)] },
-    varanda: { pos: [mx(600), 1.72, mz(1060)], look: [mx(650), 1.6, mz(720)] },
+    sala: { pos: [mx(520), 1.68, mz(790)], look: [mx(760), 1.45, mz(610)] },
+    cozinha: { pos: [mx(1055), 1.68, mz(660)], look: [mx(1185), 1.4, mz(580)] },
+    suite: { pos: [mx(335), 1.68, mz(315)], look: [mx(145), 1.35, mz(190)] },
+    banhoSuite: { pos: [mx(195), 1.68, mz(500)], look: [mx(195), 1.38, mz(660)] },
+    quarto1: { pos: [mx(555), 1.68, mz(310)], look: [mx(725), 1.38, mz(145)] },
+    quarto2: { pos: [mx(995), 1.68, mz(235)], look: [mx(1195), 1.35, mz(145)] },
+    escritorio: { pos: [ex(260), 1.68, ez(305)], look: [ex(210), 1.4, ez(130)] },
+    quarto3: { pos: [ex(640), 1.68, ez(305)], look: [ex(690), 1.35, ez(130)] },
+    quarto4: { pos: [ex(990), 1.68, ez(150)], look: [ex(990), 1.35, ez(50)] },
+    lavanderia: { pos: [ex(1310), 1.68, ez(300)], look: [ex(1265), 1.38, ez(90)] },
+    varanda: { pos: [mx(600), 1.72, mz(1060)], look: [mx(620), 1.6, mz(720)] },
   };
 
   function getCameraPreset(presetKey: string, _selectedFloor: number): CameraTargetPair {
