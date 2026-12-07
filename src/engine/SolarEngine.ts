@@ -24,6 +24,7 @@ import { buildBellevueScene } from './scenes/bellevueScene';
 
 export interface SolarEngineCallbacks {
   onTelemetry: (snapshot: TelemetrySnapshot) => void;
+  onCompass?: (headingDeg: number, cardinal: string) => void;
   onTimeTick: (newMinutes: number) => void;
   onReady?: () => void;
 }
@@ -94,8 +95,7 @@ export class SolarEngine {
     dayLengthMin: 720,
   };
   private lastFacadeDiag: Record<string, FacadeDiagnostic> = {};
-  private lastEmittedHeading = -999;
-  private lastCompassEmitTime = 0;
+  private lastCompassHeadingDeg = -999;
 
   private readonly boundResize: () => void;
   private readonly boundKeyDown: (e: KeyboardEvent) => void;
@@ -121,16 +121,16 @@ export class SolarEngine {
     this.fog = new THREE.FogExp2(0xc8dcf0, 0.0014);
     this.scene.fog = this.fog;
 
-    // WebGLRenderer (Three.js v0.170.0) with logarithmic depth buffer to prevent z-fighting
+    // WebGLRenderer (Three.js v0.170.0)
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
-      logarithmicDepthBuffer: true,
       powerPreference: 'high-performance',
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.75 : 2));
     this.renderer.setSize(width, height);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = initialState.exposure;
@@ -262,6 +262,7 @@ export class SolarEngine {
     // Update solar lighting, shadows, facade diagnostics & telemetry
     this.renderer.toneMappingExposure = this.state.exposure;
     this.updateAtmosphereAndSun();
+    this.emitCompass(true);
   }
 
   public syncState(nextState: SolarAppState, prevState: SolarAppState | null): void {
@@ -272,10 +273,21 @@ export class SolarEngine {
       return;
     }
 
+    const enginePrev = this.state;
     this.state = { ...nextState };
 
-    const enteredInterior = !prevState.interiorMode && nextState.interiorMode;
-    const exitedInterior = prevState.interiorMode && !nextState.interiorMode;
+    const enteredInterior = !enginePrev.interiorMode && nextState.interiorMode;
+    const exitedInterior = enginePrev.interiorMode && !nextState.interiorMode;
+
+    const layersOrModeChanged =
+      nextState.showSolarPath !== enginePrev.showSolarPath ||
+      nextState.showNeighbors !== enginePrev.showNeighbors ||
+      nextState.showStreets !== enginePrev.showStreets ||
+      nextState.showHighlight !== enginePrev.showHighlight ||
+      nextState.hideRoofs !== enginePrev.hideRoofs ||
+      nextState.selectedFloor !== enginePrev.selectedFloor ||
+      nextState.selectedZone !== enginePrev.selectedZone ||
+      nextState.interiorMode !== enginePrev.interiorMode;
 
     if (enteredInterior) {
       this.applyInteriorControls(nextState.interiorFov);
@@ -286,44 +298,46 @@ export class SolarEngine {
       this.applySceneLayersAndModes(nextState);
       this.applyCameraPreset(nextState.activeCamPreset || 'aerial', false);
     } else {
-      if (nextState.interiorMode && nextState.interiorFov !== prevState.interiorFov) {
+      if (nextState.interiorMode && nextState.interiorFov !== enginePrev.interiorFov) {
         this.camera.fov = nextState.interiorFov;
         this.camera.updateProjectionMatrix();
       }
 
-      if (nextState.interiorMode && nextState.interiorRoom !== prevState.interiorRoom) {
+      if (nextState.interiorMode && nextState.interiorRoom !== enginePrev.interiorRoom) {
         this.moveToWalkSpot(nextState.interiorRoom, false);
       }
 
       if (
         nextState.interiorMode &&
         this.activeConfig.mode === 'floors' &&
-        nextState.selectedFloor !== prevState.selectedFloor &&
+        nextState.selectedFloor !== enginePrev.selectedFloor &&
         nextState.selectedFloor > 0
       ) {
         this.moveToWalkSpot(nextState.interiorRoom, false);
       }
 
-      this.applySceneLayersAndModes(nextState);
+      if (layersOrModeChanged) {
+        this.applySceneLayersAndModes(nextState);
+      }
     }
 
-    if (nextState.dayOfYear !== prevState.dayOfYear) {
+    if (nextState.dayOfYear !== enginePrev.dayOfYear) {
       this.solarPath.rebuildDayArc(nextState.dayOfYear);
     }
 
-    if (Math.abs(nextState.exposure - prevState.exposure) > 1e-4) {
+    if (Math.abs(nextState.exposure - enginePrev.exposure) > 1e-4) {
       this.renderer.toneMappingExposure = nextState.exposure;
     }
 
     const needsSunUpdate =
-      nextState.dayOfYear !== prevState.dayOfYear ||
-      Math.abs(nextState.minutes - prevState.minutes) > 1e-4 ||
-      nextState.selectedFloor !== prevState.selectedFloor ||
-      nextState.selectedZone !== prevState.selectedZone ||
-      nextState.interiorMode !== prevState.interiorMode ||
-      nextState.hideRoofs !== prevState.hideRoofs ||
-      nextState.interiorLampsMode !== prevState.interiorLampsMode ||
-      nextState.showNeighbors !== prevState.showNeighbors;
+      nextState.dayOfYear !== enginePrev.dayOfYear ||
+      Math.abs(nextState.minutes - enginePrev.minutes) > 1e-4 ||
+      nextState.selectedFloor !== enginePrev.selectedFloor ||
+      nextState.selectedZone !== enginePrev.selectedZone ||
+      nextState.interiorMode !== enginePrev.interiorMode ||
+      nextState.hideRoofs !== enginePrev.hideRoofs ||
+      nextState.interiorLampsMode !== enginePrev.interiorLampsMode ||
+      nextState.showNeighbors !== enginePrev.showNeighbors;
 
     if (needsSunUpdate) {
       this.updateAtmosphereAndSun();
@@ -377,7 +391,7 @@ export class SolarEngine {
       this.flyTo(this.camera.position.clone(), northTarget, 450);
     } else {
       const offset = this.camera.position.clone().sub(this.controls.target);
-      const horiz = Math.max(20, Math.hypot(offset.x, offset.z));
+      const horiz = Math.max(1.5, Math.hypot(offset.x, offset.z));
       const newPos = this.controls.target.clone().add(new THREE.Vector3(0, offset.y, horiz));
       this.flyTo(newPos, this.controls.target.clone(), 550);
     }
@@ -439,6 +453,7 @@ export class SolarEngine {
     this.controls.maxPolarAngle = Math.PI * 0.495;
     this.controls.minDistance = this.activeConfig.controlsMinDistance;
     this.controls.maxDistance = this.activeConfig.controlsMaxDistance;
+    this.controls.enableZoom = true;
     this.controls.enablePan = true;
     this.controls.rotateSpeed = EXTERIOR_ROTATE_SPEED;
   }
@@ -451,6 +466,7 @@ export class SolarEngine {
     this.controls.maxDistance = 1.0;
     this.controls.minPolarAngle = Math.PI * 0.12;
     this.controls.maxPolarAngle = Math.PI * 0.88;
+    this.controls.enableZoom = false;
     this.controls.enablePan = false;
     this.controls.rotateSpeed = INTERIOR_ROTATE_SPEED;
   }
@@ -652,8 +668,9 @@ export class SolarEngine {
     this.lastSunPos = pos;
     this.lastSunriseSunset = sunTimes;
     this.lastFacadeDiag = facadeDiag;
+    this.renderer.shadowMap.needsUpdate = true;
 
-    this.emitTelemetry(true);
+    this.emitTelemetry();
   }
 
   private flyTo(
@@ -727,18 +744,18 @@ export class SolarEngine {
     return (THREE.MathUtils.radToDeg(headingRad) + 360) % 360;
   }
 
-  private emitTelemetry(force: boolean): void {
-    const now = performance.now();
+  private emitCompass(force: boolean): void {
     const headingDeg = this.computeCompassHeadingDeg();
-    const roundedHeading = Math.round(headingDeg * 2) / 2;
-
-    if (!force) {
-      if (Math.abs(roundedHeading - this.lastEmittedHeading) < 0.5) return;
-      if (now - this.lastCompassEmitTime < 33) return;
+    if (!force && Math.abs(headingDeg - this.lastCompassHeadingDeg) < 0.05) {
+      return;
     }
+    this.lastCompassHeadingDeg = headingDeg;
+    this.callbacks.onCompass?.(headingDeg, headingToCardinal(headingDeg));
+  }
 
-    this.lastEmittedHeading = roundedHeading;
-    this.lastCompassEmitTime = now;
+  private emitTelemetry(): void {
+    const headingDeg = this.computeCompassHeadingDeg();
+    this.lastCompassHeadingDeg = headingDeg;
 
     this.callbacks.onTelemetry({
       sunPos: this.lastSunPos,
@@ -784,7 +801,7 @@ export class SolarEngine {
 
     this.updateInteriorWalk(dt);
     this.controls.update();
-    this.emitTelemetry(false);
+    this.emitCompass(false);
     this.renderer.render(this.scene, this.camera);
   };
 }

@@ -1662,6 +1662,7 @@ export function buildBellevueScene(): PropertySceneHandle {
   }
 
   function applyZoneState(selectedZone: string, showHighlight: boolean): void {
+    if (currentZone === selectedZone && currentShowHighlight === showHighlight) return;
     currentZone = selectedZone;
     currentShowHighlight = showHighlight;
     rebuildZoneHighlight();
@@ -1674,6 +1675,7 @@ export function buildBellevueScene(): PropertySceneHandle {
   }
 
   function setHighlightVisible(visible: boolean): void {
+    if (currentShowHighlight === visible) return;
     currentShowHighlight = visible;
     rebuildZoneHighlight();
   }

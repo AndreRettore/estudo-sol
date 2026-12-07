@@ -17,7 +17,7 @@ import { Loader } from './components/Loader';
 import { DesktopSidebar } from './components/DesktopSidebar';
 import { TelemetryHud } from './components/TelemetryHud';
 import { InteriorBar } from './components/InteriorBar';
-import { CompassWidget } from './components/CompassWidget';
+import { CompassWidget, type CompassWidgetHandle } from './components/CompassWidget';
 import { MobileHud } from './components/MobileHud';
 import { TooltipProvider } from './components/ui/tooltip';
 
@@ -73,6 +73,7 @@ export const App: React.FC = () => {
   const [loaderVisible, setLoaderVisible] = useState(true);
 
   const canvasRef = useRef<SolarCanvasHandle | null>(null);
+  const compassRef = useRef<CompassWidgetHandle | null>(null);
   const property = PROPERTIES[state.propertyId];
 
   useEffect(() => {
@@ -87,6 +88,10 @@ export const App: React.FC = () => {
 
   const handleTelemetry = useCallback((snapshot: TelemetrySnapshot) => {
     setTelemetry(snapshot);
+  }, []);
+
+  const handleCompass = useCallback((headingDeg: number, cardinal: string) => {
+    compassRef.current?.setHeading(headingDeg, cardinal);
   }, []);
 
   const handleTimeTick = useCallback((newMinutes: number) => {
@@ -242,6 +247,7 @@ export const App: React.FC = () => {
         ref={canvasRef}
         state={state}
         onTelemetry={handleTelemetry}
+        onCompass={handleCompass}
         onTimeTick={handleTimeTick}
         onReady={handleReady}
       />
@@ -277,6 +283,7 @@ export const App: React.FC = () => {
       />
 
       <CompassWidget
+        ref={compassRef}
         headingDeg={telemetry.compassHeadingDeg}
         cardinal={telemetry.compassCardinal}
         onAlignNorth={handleAlignNorth}
