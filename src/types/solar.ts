@@ -116,7 +116,14 @@ export interface SolarAppState extends LayerState {
   interiorFov: 82 | 50;
   interiorLampsMode: LampsMode;
   activeCamPreset: string;
+  exposure: number;
 }
+
+export const DEFAULT_EXPOSURE = 2.05;
+export const EXPOSURE_MIN = 0.5;
+export const EXPOSURE_MAX = 2.5;
+export const EXPOSURE_STEP = 0.05;
+export const SHOW_EXPOSURE_CONTROL = false;
 
 export interface TelemetrySnapshot {
   sunPos: SolarPosition;

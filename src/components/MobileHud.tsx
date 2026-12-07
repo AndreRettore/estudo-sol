@@ -17,15 +17,16 @@ import {
   X,
 } from 'lucide-react';
 import { PROPERTY_LIST } from '../config/properties';
-import type {
-  FacadeStatus,
-  LayerState,
-  MobileTab,
-  PropertyConfig,
-  PropertyId,
-  SolarAppState,
-  SpeedMultiplier,
-  TelemetrySnapshot,
+import {
+  SHOW_EXPOSURE_CONTROL,
+  type FacadeStatus,
+  type LayerState,
+  type MobileTab,
+  type PropertyConfig,
+  type PropertyId,
+  type SolarAppState,
+  type SpeedMultiplier,
+  type TelemetrySnapshot,
 } from '../types/solar';
 import { cn } from '../lib/utils';
 import { Slider } from './ui/slider';
@@ -37,6 +38,7 @@ import {
   SelectValue,
 } from './ui/select';
 import { Switch } from './ui/switch';
+import { ExposureControl } from './ExposureControl';
 
 export interface MobileHudProps {
   property: PropertyConfig;
@@ -54,6 +56,7 @@ export interface MobileHudProps {
   onToggleInterior: () => void;
   onApplyCamera: (presetKey: string) => void;
   onToggleLayer: (key: keyof LayerState, value: boolean) => void;
+  onSetExposure: (exposure: number) => void;
 }
 
 const MONTHS_PT = [
@@ -130,6 +133,7 @@ export const MobileHud: React.FC<MobileHudProps> = ({
   onToggleInterior,
   onApplyCamera,
   onToggleLayer,
+  onSetExposure,
 }) => {
   const [hudHidden, setHudHidden] = useState(false);
 
@@ -586,6 +590,17 @@ export const MobileHud: React.FC<MobileHudProps> = ({
                       }
                     />
                   </label>
+
+                  {SHOW_EXPOSURE_CONTROL && (
+                    <div className="border-t border-white/[0.07] pt-1.5">
+                      <ExposureControl
+                        value={state.exposure}
+                        onChange={onSetExposure}
+                        sliderId="m-exposure-slider"
+                        compact
+                      />
+                    </div>
+                  )}
                 </div>
               </>
             )}

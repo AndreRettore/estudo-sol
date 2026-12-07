@@ -133,7 +133,7 @@ export class SolarEngine {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMappingExposure = initialState.exposure;
     container.appendChild(this.renderer.domElement);
 
     // Camera & OrbitControls
@@ -260,6 +260,7 @@ export class SolarEngine {
     }
 
     // Update solar lighting, shadows, facade diagnostics & telemetry
+    this.renderer.toneMappingExposure = this.state.exposure;
     this.updateAtmosphereAndSun();
   }
 
@@ -308,6 +309,10 @@ export class SolarEngine {
 
     if (nextState.dayOfYear !== prevState.dayOfYear) {
       this.solarPath.rebuildDayArc(nextState.dayOfYear);
+    }
+
+    if (Math.abs(nextState.exposure - prevState.exposure) > 1e-4) {
+      this.renderer.toneMappingExposure = nextState.exposure;
     }
 
     const needsSunUpdate =

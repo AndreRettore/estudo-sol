@@ -29,12 +29,14 @@ import {
 } from './ui/select';
 import { Slider } from './ui/slider';
 import { Switch } from './ui/switch';
-import type {
-  LayerState,
-  PropertyConfig,
-  PropertyId,
-  SolarAppState,
-  SpeedMultiplier,
+import { ExposureControl } from './ExposureControl';
+import {
+  SHOW_EXPOSURE_CONTROL,
+  type LayerState,
+  type PropertyConfig,
+  type PropertyId,
+  type SolarAppState,
+  type SpeedMultiplier,
 } from '../types/solar';
 
 export interface DesktopSidebarProps {
@@ -52,6 +54,7 @@ export interface DesktopSidebarProps {
   onToggleInterior: () => void;
   onApplyCamera: (presetKey: string) => void;
   onToggleLayer: (key: keyof LayerState, value: boolean) => void;
+  onSetExposure: (exposure: number) => void;
 }
 
 const MONTHS_PT = [
@@ -111,6 +114,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
   onToggleInterior,
   onApplyCamera,
   onToggleLayer,
+  onSetExposure,
 }) => {
   const dateShort = formatDateShort(state.dayOfYear);
   const dateInputValue = formatDateInputValue(state.dayOfYear);
@@ -604,6 +608,16 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
                 onCheckedChange={(checked) => onToggleLayer(property.fourthLayerKey, checked)}
               />
             </label>
+
+            {SHOW_EXPOSURE_CONTROL && (
+              <div className="mt-1.5 rounded-lg border border-white/[0.07] bg-white/[0.025] px-2.5 py-2">
+                <ExposureControl
+                  value={state.exposure}
+                  onChange={onSetExposure}
+                  sliderId="exposure-slider"
+                />
+              </div>
+            )}
           </section>
         </div>
       </aside>

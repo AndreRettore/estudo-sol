@@ -1,13 +1,16 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { PROPERTIES } from './config/properties';
-import type {
-  LampsMode,
-  LayerState,
-  MobileTab,
-  PropertyId,
-  SolarAppState,
-  SpeedMultiplier,
-  TelemetrySnapshot,
+import {
+  DEFAULT_EXPOSURE,
+  EXPOSURE_MAX,
+  EXPOSURE_MIN,
+  type LampsMode,
+  type LayerState,
+  type MobileTab,
+  type PropertyId,
+  type SolarAppState,
+  type SpeedMultiplier,
+  type TelemetrySnapshot,
 } from './types/solar';
 import { SolarCanvas, type SolarCanvasHandle } from './components/SolarCanvas';
 import { Loader } from './components/Loader';
@@ -46,6 +49,7 @@ function createInitialState(propertyId: PropertyId): SolarAppState {
     showHighlight: propertyId === 'maripa',
     hideRoofs: false,
     activeCamPreset: 'aerial',
+    exposure: DEFAULT_EXPOSURE,
   };
 }
 
@@ -221,6 +225,11 @@ export const App: React.FC = () => {
     setState((prev) => ({ ...prev, [key]: value }));
   }, []);
 
+  const handleSetExposure = useCallback((exposure: number) => {
+    const clamped = Math.max(EXPOSURE_MIN, Math.min(EXPOSURE_MAX, Math.round(exposure * 100) / 100));
+    setState((prev) => ({ ...prev, exposure: clamped }));
+  }, []);
+
   const handleAlignNorth = useCallback(() => {
     canvasRef.current?.alignCameraNorth();
   }, []);
@@ -252,6 +261,7 @@ export const App: React.FC = () => {
         onToggleInterior={handleToggleInterior}
         onApplyCamera={handleApplyCamera}
         onToggleLayer={handleToggleLayer}
+        onSetExposure={handleSetExposure}
       />
 
       <TelemetryHud property={property} state={state} telemetry={telemetry} />
@@ -288,6 +298,7 @@ export const App: React.FC = () => {
         onToggleInterior={handleToggleInterior}
         onApplyCamera={handleApplyCamera}
         onToggleLayer={handleToggleLayer}
+        onSetExposure={handleSetExposure}
       />
     </TooltipProvider>
   );
